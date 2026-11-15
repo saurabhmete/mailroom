@@ -1,0 +1,24 @@
+{
+  "doc_type": "utility_statement",
+  "letter_date": "2025-03-15",
+  "sender": "Müller",
+  "fields": {
+    "utility.period_start": "2024-01-01",
+    "utility.period_end": "2024-12-31",
+    "utility.total_costs_eur": 2184.6,
+    "utility.prepayments_eur": 2400.0,
+    "utility.balance_eur": -215.4,
+    "utility.line_item_amounts": [
+      94.3,
+      148.9,
+      205.5,
+      265.8,
+      301.5,
+      356.2,
+      812.4
+    ]
+  },
+  "deadlines": [
+    "2026-03-31"
+  ]
+}

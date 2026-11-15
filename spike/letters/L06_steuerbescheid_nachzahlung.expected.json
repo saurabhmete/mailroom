@@ -1,0 +1,13 @@
+{
+  "doc_type": "tax_notice",
+  "letter_date": "2024-08-13",
+  "sender": "Finanzamt",
+  "fields": {
+    "tax.tax_year": 2022,
+    "tax.outcome": "payment",
+    "tax.amount_eur": 764.5
+  },
+  "deadlines": [
+    "2024-09-16"
+  ]
+}

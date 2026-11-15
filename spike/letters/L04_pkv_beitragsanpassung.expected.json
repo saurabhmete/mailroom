@@ -1,0 +1,13 @@
+{
+  "doc_type": "health_insurance_premium_change",
+  "letter_date": "2025-01-05",
+  "sender": "Alpenschutz",
+  "fields": {
+    "health.old_rate": "412,80 €",
+    "health.new_rate": "458,35 €",
+    "health.effective_date": "2025-03-01"
+  },
+  "deadlines": [
+    "2025-02-28"
+  ]
+}

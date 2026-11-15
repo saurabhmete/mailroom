@@ -1,0 +1,23 @@
+{
+  "doc_type": "utility_statement",
+  "letter_date": "2025-01-31",
+  "sender": "Nordstadt",
+  "fields": {
+    "utility.period_start": "2023-01-01",
+    "utility.period_end": "2023-12-31",
+    "utility.total_costs_eur": 2890.1,
+    "utility.prepayments_eur": 2640.0,
+    "utility.balance_eur": 250.1,
+    "utility.line_item_amounts": [
+      176.4,
+      288.1,
+      389.7,
+      421.0,
+      512.6,
+      1102.3
+    ]
+  },
+  "deadlines": [
+    "2025-02-28"
+  ]
+}

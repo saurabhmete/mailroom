@@ -1,0 +1,13 @@
+{
+  "doc_type": "tax_notice",
+  "letter_date": "2025-06-18",
+  "sender": "Finanzamt",
+  "fields": {
+    "tax.tax_year": 2023,
+    "tax.outcome": "refund",
+    "tax.amount_eur": 1248.0
+  },
+  "deadlines": [
+    "2025-07-21"
+  ]
+}
