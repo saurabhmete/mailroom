@@ -1,4 +1,4 @@
-# Briefkasten: Expat Paperwork Engine (working title)
+# Mailroom: Expat Paperwork Engine (formerly "Briefkasten")
 
 > Status: idea and design, 2026-11-15. Nothing is built yet.
 > Purpose of this file: hand-off document for Claude Code. It records the idea, the decisions already made, the open questions and a milestone plan.
@@ -212,7 +212,7 @@ The goal is learning backend engineering, not just shipping code. Suggested work
 ## 17. Suggested repository layout (starting point)
 
 ```
-briefkasten/
+mailroom/
   CLAUDE.md
   README.md
   docker-compose.yml

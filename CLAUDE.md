@@ -1,4 +1,4 @@
-# Briefkasten: working rules
+# Mailroom: working rules
 
 Project idea and design: `docs/idea.md` (read it first). Learning backend engineering (Python/FastAPI) is the primary goal.
 

@@ -10,3 +10,9 @@
 - **Context:** M0 needs German letters with known answers. Real letters are private.
 - **Choice:** Generate synthetic letters with Pillow, degrade them to look like phone photos, keep hand-written expected JSON. Real letters are tested later, only on the author's go-ahead.
 - **Consequences:** A pass proves little (synthetic is easier); a fail is informative. The generator, extractor and scorer seed the M6 eval harness.
+
+## 003: Project name "Mailroom", German-first scope (2026-11-15)
+- **Context:** The working title "Briefkasten" is German and implies German letters only; users may receive letters in any language.
+- **Options:** keep Briefkasten, Mailroom, Mailroom-ai, Letterbox, Dossier.
+- **Choice:** "Mailroom". No "-ai" suffix: the LLM is one replaceable component, the design is "LLM extracts, code decides". v1 stays German-first (Nebenkostenabrechnung, Steuerbescheid, Einspruch); other countries come later as locale packs (document-type schemas plus rules per country).
+- **Consequences:** The name promises less than the v1 scope, so the README states the German-first scope honestly. Repo: github.com/saurabhmete/mailroom.
