@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+# Real letters and anything derived from them must never be committed
+spike/real_letters/
+spike/results/real/
+eval/data/
+*.secret
