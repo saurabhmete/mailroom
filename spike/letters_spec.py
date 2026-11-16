@@ -310,3 +310,100 @@ LETTERS = [
         ),
     ),
 ]
+
+
+def pagebreak():
+    return ("pagebreak",)
+
+
+# ---- multi-page letters (decision 005) -------------------------------------------------------------
+LETTERS += [
+    # 11: utility statement, table continues on page 2; totals, payment due and objection deadline only on page 2
+    dict(
+        id="L11_nebenkosten_2seiten",
+        sender=["Verwaltung Weber Immobilien GmbH", "Königsallee 21", "40212 Düsseldorf"],
+        place_date="Düsseldorf, 10.04.2025",
+        subject="Betriebskostenabrechnung 01.01.2024 bis 31.12.2024",
+        body=[
+            "Sehr geehrter Herr Beispiel,",
+            "anbei erhalten Sie die Abrechnung der Betriebskosten für Ihre Wohnung Musterstraße 12 für den Abrechnungszeitraum 01.01.2024 bis 31.12.2024. Ihre Zahlungen bis zum 31.12.2024 wurden vollständig berücksichtigt.",
+            "Die Kosten wurden nach den im Mietvertrag vereinbarten Schlüsseln auf die Wohnungen verteilt. Die Einzelpositionen entnehmen Sie der folgenden Aufstellung.",
+            row("Heizung", "1.345,60 €"),
+            row("Warmwasser", "512,30 €"),
+            row("Kaltwasser", "287,45 €"),
+            row("Abwasser", "301,10 €"),
+            row("Müllabfuhr", "164,80 €"),
+            row("Straßenreinigung", "58,90 €"),
+            row("Hausreinigung", "623,40 €"),
+            row("Gartenpflege", "187,00 €"),
+            row("Hausmeister", "402,25 €"),
+            pagebreak(),
+            row("Aufzug", "355,70 €"),
+            row("Allgemeinstrom", "118,60 €"),
+            row("Gebäudeversicherung", "276,35 €"),
+            row("Grundsteuer", "244,90 €"),
+            row("Kabelanschluss", "143,40 €"),
+            row("Summe der umlagefähigen Kosten", "5.021,75 €"),
+            row("Ihre Vorauszahlungen (12 x 385,00 €)", "4.620,00 €"),
+            row("Nachzahlung", "401,75 €"),
+            "Bitte überweisen Sie den Nachzahlungsbetrag bis spätestens 15.05.2025 auf das Ihnen bekannte Konto. Einwendungen gegen diese Abrechnung können Sie bis zum 10.04.2026 schriftlich geltend machen.",
+            "Mit freundlichen Grüßen",
+            "Verwaltung Weber Immobilien GmbH",
+        ],
+        expected=dict(
+            doc_type="utility_statement",
+            letter_date="2025-04-10",
+            sender="Weber",
+            fields={
+                "utility.period_start": "2024-01-01",
+                "utility.period_end": "2024-12-31",
+                "utility.total_costs_eur": 5021.75,
+                "utility.prepayments_eur": 4620.00,
+                "utility.balance_eur": 401.75,
+                "utility.line_item_amounts": [58.90, 118.60, 143.40, 164.80, 187.00, 244.90, 276.35, 287.45,
+                                              301.10, 355.70, 402.25, 512.30, 623.40, 1345.60],
+            },
+            deadlines=["2025-05-15", "2026-04-10"],
+            deadline_pages={"2025-05-15": 2, "2026-04-10": 2},
+        ),
+    ),
+    # 12: tax notice over 3 pages; payment due + Einspruch end only on page 3, past date as distractor on page 2
+    dict(
+        id="L12_steuerbescheid_3seiten",
+        sender=["Finanzamt Köln-Mitte", "Am Gleisdreieck 3", "50667 Köln"],
+        place_date="Köln, 22.07.2025",
+        subject="Einkommensteuerbescheid 2023",
+        body=[
+            "Steuernummer: 214/5678/9012",
+            "Sehr geehrter Herr Beispiel,",
+            "auf Grundlage Ihrer Steuererklärung wurde die Einkommensteuer für das Jahr 2023 wie folgt festgesetzt.",
+            row("Festgesetzte Einkommensteuer", "6.592,30 €"),
+            row("Bereits geleistete Vorauszahlungen", "5.500,00 €"),
+            row("Verbleibender Nachzahlungsbetrag", "1.092,30 €"),
+            pagebreak(),
+            "Erläuterungen zum Bescheid",
+            "Die Festsetzung beruht auf den Angaben in Ihrer Einkommensteuererklärung vom 14.03.2025. Abweichungen von der Erklärung sind in den folgenden Hinweisen aufgeführt.",
+            "Aufwendungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte wurden mit der Entfernungspauschale berücksichtigt. Belege für Werbungskosten, die den Pauschbetrag übersteigen, haben Sie eingereicht und sie wurden anerkannt, soweit sie nachgewiesen waren.",
+            "Sonderausgaben und außergewöhnliche Belastungen wurden im beantragten Umfang berücksichtigt. Kosten, für die keine Nachweise vorlagen, konnten nicht angesetzt werden. Eine Berechnung der anerkannten Beträge können Sie den Anlagen entnehmen.",
+            "Der Solidaritätszuschlag und gegebenenfalls die Kirchensteuer wurden gesondert berechnet und sind im festgesetzten Betrag nicht enthalten, soweit sie nicht ausdrücklich ausgewiesen sind.",
+            pagebreak(),
+            "Zahlungsaufforderung und Rechtsbehelfsbelehrung",
+            "Bitte zahlen Sie den Nachzahlungsbetrag bis zum 25.08.2025. Bei Zahlung nach diesem Termin fallen Säumniszuschläge an.",
+            "Gegen diesen Bescheid können Sie Einspruch einlegen. Die Einspruchsfrist endet am 26.08.2025. Der Einspruch ist schriftlich oder elektronisch beim Finanzamt einzureichen.",
+            "Mit freundlichen Grüßen",
+            "Im Auftrag",
+        ],
+        expected=dict(
+            doc_type="tax_notice",
+            letter_date="2025-07-22",
+            sender="Finanzamt",
+            fields={
+                "tax.tax_year": 2023,
+                "tax.outcome": "payment",
+                "tax.amount_eur": 1092.30,
+            },
+            deadlines=["2025-08-25", "2025-08-26"],
+            deadline_pages={"2025-08-25": 3, "2025-08-26": 3},
+        ),
+    ),
+]

@@ -1,0 +1,18 @@
+{
+  "doc_type": "tax_notice",
+  "letter_date": "2025-07-22",
+  "sender": "Finanzamt",
+  "fields": {
+    "tax.tax_year": 2023,
+    "tax.outcome": "payment",
+    "tax.amount_eur": 1092.3
+  },
+  "deadlines": [
+    "2025-08-25",
+    "2025-08-26"
+  ],
+  "deadline_pages": {
+    "2025-08-25": 3,
+    "2025-08-26": 3
+  }
+}
