@@ -16,3 +16,14 @@
 - **Options:** keep Briefkasten, Mailroom, Mailroom-ai, Letterbox, Dossier.
 - **Choice:** "Mailroom". No "-ai" suffix: the LLM is one replaceable component, the design is "LLM extracts, code decides". v1 stays German-first (Nebenkostenabrechnung, Steuerbescheid, Einspruch); other countries come later as locale packs (document-type schemas plus rules per country).
 - **Consequences:** The name promises less than the v1 scope, so the README states the German-first scope honestly. Repo: github.com/saurabhmete/mailroom.
+
+## 004: Multiple LLM providers and key sources, chosen by the host (2026-11-15)
+- **Context:** Whoever hosts Mailroom brings their own LLM access. Different hosts will have Anthropic, Google, OpenAI keys, or a local model (Ollama, any OpenAI-compatible endpoint).
+- **Choice:** Extraction goes through one small provider interface (`extract(pages) -> Extraction`). Each provider is an adapter configured by `{provider, model, base_url, key source}`. Several can be configured at once, one marked default, and a document can be reprocessed with another (decision principle 5). Key sources, in order of preference: env var or secret file (Docker secret), then an encrypted value in `provider_configs` set through the settings API (master key from a secret file). Keys are never logged and never returned by the API after saving.
+- **Consequences:** The pipeline and scorer never import a vendor SDK; only adapters do. Adding a provider means one adapter file plus tests. Provider quirks (structured-output limits, image size caps) stay inside adapters. The schema must stay within the common subset of structured-output features (flat enums, no exotic JSON-Schema).
+
+## 005: Multi-page letters go to the model in one call (2026-11-16)
+- **Context:** Real letters (especially Nebenkostenabrechnungen) run several pages: tables continue across pages, totals and deadlines sit on later pages.
+- **Options:** (A) all pages in one request, (B) one request per page then merge in code.
+- **Choice:** A, capped at 10 pages for v1 (more is rejected and will become `needs_review`). Each image is preceded by a text label "Page i of N", and every quote carries a 1-based `page`. B would force us to re-implement document understanding in the merge step (which page holds the real total, did a table split at a page break).
+- **Consequences:** Cost and latency grow roughly linearly with pages. Very long documents are unsupported until the eval shows chunking is needed. Upload must accept several files forming one document, in order. We measure with synthetic multi-page letters first (L11, L12), real ones later.
