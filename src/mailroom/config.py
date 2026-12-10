@@ -2,6 +2,7 @@
 Docker Compose, the Pi and the tests each just set different variables. Secrets (API keys) are NOT
 stored here; they stay in files/env vars outside the repo (decision 004)."""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,10 @@ class Settings(BaseSettings):
 
     environment: str = "dev"      # dev | test | prod
     log_level: str = "INFO"
+
+    storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
+    max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
+    max_pages: int = 10                           # decision 005
 
     db_host: str = "127.0.0.1"
     db_port: int = 5433           # host-side Compose port; inside Compose use MAILROOM_DB_HOST=db, MAILROOM_DB_PORT=5432

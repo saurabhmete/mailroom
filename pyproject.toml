@@ -12,6 +12,8 @@ dependencies = [
     "alembic>=1.13",
     "psycopg[binary]>=3.2",
     "procrastinate>=3",
+    "python-multipart>=0.0.9",   # FastAPI needs it to parse file uploads
+    "pillow>=10",                # validate and downscale uploaded images
 ]
 
 [project.optional-dependencies]

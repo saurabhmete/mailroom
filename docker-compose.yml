@@ -4,8 +4,11 @@ x-app: &app
   build: .
   image: mailroom:dev
   restart: unless-stopped
+  volumes:
+    - mailroom_storage:/data/storage   # api writes pages, worker reads them: both mount the same volume
   environment:
     MAILROOM_ENVIRONMENT: dev
+    MAILROOM_STORAGE_ROOT: /data/storage
     MAILROOM_DB_HOST: db          # inside the Compose network the db is reachable by service name, on its real port
     MAILROOM_DB_PORT: "5432"
     MAILROOM_DB_PASSWORD: ${MAILROOM_DB_PASSWORD:?set MAILROOM_DB_PASSWORD in .env}
@@ -54,4 +57,5 @@ services:
       migrate: {condition: service_completed_successfully}
 
 volumes:
+  mailroom_storage:
   mailroom_pgdata:

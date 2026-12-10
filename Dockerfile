@@ -14,6 +14,7 @@ COPY alembic.ini ./
 RUN rm -rf build src/*.egg-info && pip install --no-deps .
 
 RUN useradd --system --uid 1000 mailroom
+RUN mkdir -p /data/storage && chown -R mailroom /data   # a named volume mounted here inherits this ownership
 USER mailroom
 EXPOSE 8000
 CMD ["uvicorn", "mailroom.main:app", "--host", "0.0.0.0", "--port", "8000"]
