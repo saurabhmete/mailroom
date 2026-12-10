@@ -72,6 +72,7 @@ OBJECT_CASES = [
     ("get", "/documents/{document_id}/pages/{page_number}", None),
     ("get", "/documents/{document_id}/pages/{page_number}/thumbnail", None),
     ("put", "/documents/{document_id}/review", EXTRACTION),
+    ("post", "/documents/{document_id}/deadline-preview", EXTRACTION),
     ("post", "/documents/{document_id}/confirm", None),
     ("post", "/documents/{document_id}/reopen", None),
     ("post", "/documents/{failed_id}/retry", None),

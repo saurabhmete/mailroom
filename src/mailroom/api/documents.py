@@ -16,6 +16,7 @@ from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
+from mailroom.deadlines import derive_deadlines
 from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
 from mailroom.models import Deadline, Document, DocumentStatus, Notification, Page, User
@@ -262,6 +263,39 @@ def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Ses
     doc.doc_type = body.doc_type            # the type column follows the human's correction
     session.commit()
     return detail(doc)
+
+
+class PreviewItem(BaseModel):
+    kind: str
+    due_date: date
+    description: str
+    quote: str
+    page: int
+    warnings: list[str]
+    arm_reminders: bool          # False = confirming would NOT schedule reminders for this one (see `warnings` for why)
+
+
+class DeadlinePreview(BaseModel):
+    deadlines: list[PreviewItem]
+    dropped: list[DroppedOut]
+
+
+@router.post("/{document_id}/deadline-preview", response_model=DeadlinePreview)
+def preview_deadlines(
+    document_id: uuid.UUID,
+    body: Extraction,
+    session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
+    today: Annotated[date, Depends(get_today)],
+) -> DeadlinePreview:
+    """What confirming would do with the deadlines in `body` (the form as it is right now), without saving anything, so
+    a person sees the engine's warnings while they can still fix the data. The same pure function as confirm uses."""
+    get_owned_document(session, user, document_id)          # only for your own letters
+    result = derive_deadlines(body, today)
+    return DeadlinePreview(
+        deadlines=[PreviewItem(kind=x.kind, due_date=x.due_date, description=x.description, quote=x.quote, page=x.page,
+                               warnings=list(x.warnings), arm_reminders=x.arm_reminders) for x in result.deadlines],
+        dropped=[DroppedOut(**vars(x)) for x in result.dropped])
 
 
 @router.post("/{document_id}/confirm", response_model=ConfirmResult)

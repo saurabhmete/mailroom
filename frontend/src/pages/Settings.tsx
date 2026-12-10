@@ -24,7 +24,7 @@ export function Settings() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Settings</h1>
       <Card className="space-y-1">
         <p className="font-semibold">{me?.display_name}</p>

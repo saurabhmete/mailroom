@@ -1,9 +1,12 @@
 import copy
 import uuid
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
+from mailroom.clock import get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.main import create_app
@@ -19,6 +22,7 @@ def client(session, tmp_path):
     as_user(app, session)
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_settings] = lambda: Settings(storage_root=tmp_path)
+    app.dependency_overrides[get_today] = lambda: date(2025, 3, 1)      # the clock is pinned
     return TestClient(app)
 
 
@@ -121,3 +125,37 @@ def test_a_new_model_answer_discards_an_old_review(session, tmp_path):
     process_document(session, storage, FakeProvider(), d.id, final_attempt=False)
     session.refresh(d)
     assert d.reviewed is None and d.reviewed_at is None
+
+
+# ---- deadline preview (what confirm WOULD do, without doing it) ----
+def with_deadlines(*items):
+    e = copy.deepcopy(EXTRACTION)
+    e["deadlines"] = [{"kind": k, "date": dt, "description": "d", "quote": q, "page": 1} for k, dt, q in items]
+    return e
+
+
+def test_preview_runs_the_engine_on_the_forms_values_and_explains_warnings(client, doc):
+    body = with_deadlines(("payment_due", "2025-06-05", "wird am 05.06.2025 abgebucht"), ("objection", "2025-02-01", "bis 01.02.2025"),
+                          ("response", "2025-03-28", "bis 28.03.2025"))
+    r = client.post(f"/documents/{doc.id}/deadline-preview", json=body)
+    assert r.status_code == 200
+    by_date = {d["due_date"]: d for d in r.json()["deadlines"]}
+    assert by_date["2025-06-05"]["warnings"] == ["looks_like_direct_debit"] and by_date["2025-06-05"]["arm_reminders"] is False
+    assert by_date["2025-02-01"]["warnings"] == ["already_past"]           # the pinned test clock says 1 March 2025
+    assert by_date["2025-03-28"]["warnings"] == [] and by_date["2025-03-28"]["arm_reminders"] is True
+
+
+def test_preview_reports_dates_that_cannot_exist(client, doc):
+    body = with_deadlines(("response", "2025-02-30", "bis 30.02.2025"))
+    r = client.post(f"/documents/{doc.id}/deadline-preview", json=body).json()
+    assert r["deadlines"] == [] and r["dropped"][0]["date_text"] == "2025-02-30"
+
+
+def test_preview_saves_nothing(client, session, doc):
+    client.post(f"/documents/{doc.id}/deadline-preview", json=with_deadlines(("response", "2025-04-01", "bis 01.04.2025")))
+    assert session.execute(text("select count(*) from deadlines")).scalar() == 0
+    assert client.get(f"/documents/{doc.id}").json()["reviewed"] is None
+
+
+def test_preview_validates_its_body_like_the_review_does(client, doc):
+    assert client.post(f"/documents/{doc.id}/deadline-preview", json={"doc_type": "banana"}).status_code == 422

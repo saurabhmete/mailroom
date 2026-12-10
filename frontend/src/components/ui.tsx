@@ -1,4 +1,10 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -40,7 +46,7 @@ export function Button({ variant = "primary", busy = false, className, children,
   );
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string };
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode };
 
 export function Field({ label, hint, id, className, ...rest }: FieldProps) {
   const inputId = id ?? `field-${label.toLowerCase().replace(/\W+/g, "-")}`;
@@ -60,10 +66,46 @@ export function Field({ label, hint, id, className, ...rest }: FieldProps) {
         )}
       />
       {hint && (
-        <p id={`${inputId}-hint`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <div id={`${inputId}-hint`} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {hint}
-        </p>
+        </div>
       )}
+    </div>
+  );
+}
+
+const controlClass =
+  "block min-h-11 w-full rounded-lg border-0 bg-white px-3 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 " +
+  "focus:ring-2 focus:ring-brand-600 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-600";
+
+export function Select({
+  label,
+  children,
+  hint,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
+  const id = rest.id ?? `select-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
+      <select id={id} {...rest} className={controlClass}>
+        {children}
+      </select>
+      {hint && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</div>}
+    </div>
+  );
+}
+
+export function Textarea({ label, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  const id = rest.id ?? `area-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
+      <textarea id={id} rows={4} {...rest} className={`${controlClass} py-2`} />
     </div>
   );
 }

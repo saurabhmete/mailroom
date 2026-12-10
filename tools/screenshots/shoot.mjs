@@ -3,7 +3,7 @@
 //   env: BASE, USER_OK, PASS_OK (a normal account), USER_TEMP, PASS_TEMP (an account that must change its password)
 import { chromium } from "playwright-core";
 
-const { BASE, USER_OK, PASS_OK, USER_TEMP, PASS_TEMP, FIXTURES } = process.env;
+const { BASE, USER_OK, PASS_OK, USER_TEMP, PASS_TEMP, FIXTURES, ONLY } = process.env; // ONLY=desktop-review runs just that part
 const OUT = "/out";
 const problems = [];
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium-browser", args: ["--no-sandbox"] });
@@ -79,7 +79,7 @@ await page.context().close();
 
 
 // 5. the letters: inbox, a letter, the add-letter flow end to end (needs FIXTURES = folder of sample letters)
-if (FIXTURES) {
+if (FIXTURES && !ONLY) {
   page = await newPage("phone-letters", phone);
   await login(page, USER_OK, PASS_OK);
   await page.getByRole("heading", { name: "Inbox" }).waitFor();
@@ -128,6 +128,65 @@ if (FIXTURES) {
   await page.waitForLoadState("networkidle");
   await shot(page, "20-inbox-letters-desktop");
   await page.context().close();
+}
+
+// 6. the review screen, end to end with the real model: upload, check, see the engine's verdict, confirm
+if (FIXTURES && !ONLY) {
+  const phoneReview = await newPage("phone-review", phone);
+  await login(phoneReview, USER_OK, PASS_OK);
+  await phoneReview.getByRole("heading", { name: "Inbox" }).waitFor();
+  await phoneReview.goto(`${BASE}/app/add`);
+  await phoneReview.getByTestId("gallery-input").setInputFiles([`${FIXTURES}/H02_abrechnung_lastschrift.jpg`]);
+  await phoneReview.getByAltText("Page 1").waitFor();
+  await phoneReview.getByRole("checkbox", { name: /test data/ }).check();
+  await phoneReview.getByRole("button", { name: /Send letter/ }).click();
+  await phoneReview.getByText(/Check each value against the letter/).waitFor({ timeout: 180000 });
+  await phoneReview.waitForLoadState("networkidle");
+  await shot(phoneReview, "21-review-top-phone");
+  await phoneReview.getByText("Deadlines", { exact: true }).scrollIntoViewIfNeeded();
+  await phoneReview.getByText(/automatic debit/).waitFor({ timeout: 15000 });
+  await phoneReview.screenshot({ path: `${OUT}/22-review-deadline-warning-phone.png`, fullPage: true });
+  await phoneReview.getByRole("button", { name: /Show on page 1/ }).first().click();
+  await phoneReview.getByRole("dialog").waitFor();
+  await shot(phoneReview, "23-review-page-sheet-phone");
+  await phoneReview.getByRole("button", { name: "Close" }).click();
+  await phoneReview.getByLabel("Summary").fill("Edited by a person during the check.");
+  await shot(phoneReview, "24-review-edited-phone");
+  await phoneReview.getByRole("button", { name: "Save and confirm" }).click();
+  await phoneReview.getByRole("button", { name: "Reopen to edit" }).waitFor({ timeout: 30000 });
+  await phoneReview.waitForLoadState("networkidle");
+  await phoneReview.screenshot({ path: `${OUT}/25-confirmed-phone.png`, fullPage: true });
+  const arm = phoneReview.getByRole("button", { name: "Remind me anyway" }).first();
+  if (await arm.count()) {
+    await arm.click();
+    await phoneReview.getByText("Reminders are on.").waitFor();
+    await phoneReview.screenshot({ path: `${OUT}/26-confirmed-armed-phone.png`, fullPage: true });
+  }
+  await phoneReview.context().close();
+
+  await runDesktopReview();
+}
+if (FIXTURES && ONLY === "desktop-review") await runDesktopReview();
+
+async function runDesktopReview() {
+  const deskReview = await newPage("desktop-review", { viewport: { width: 1280, height: 900 } });
+  await login(deskReview, USER_OK, PASS_OK);
+  await deskReview.getByRole("heading", { name: "Inbox" }).waitFor(); // sign-in must finish before navigating away
+  await deskReview.goto(`${BASE}/app/add`);
+  await deskReview.getByTestId("gallery-input").setInputFiles([
+    `${FIXTURES}/L11_nebenkosten_2seiten_p1.jpg`,
+    `${FIXTURES}/L11_nebenkosten_2seiten_p2.jpg`,
+  ]);
+  await deskReview.getByAltText("Page 2").waitFor();
+  await deskReview.getByRole("checkbox", { name: /test data/ }).check();
+  await deskReview.getByRole("button", { name: /Send letter/ }).click();
+  await deskReview.getByText(/Check each value against the letter/).waitFor({ timeout: 180000 });
+  await deskReview.waitForLoadState("networkidle");
+  await shot(deskReview, "27-review-desktop");
+  await deskReview.getByRole("button", { name: "Show on page 2" }).first().click();
+  await deskReview.waitForTimeout(500);
+  await shot(deskReview, "28-review-desktop-page2");
+  await deskReview.context().close();
 }
 
 await browser.close();

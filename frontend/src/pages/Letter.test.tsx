@@ -1,58 +1,33 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { deadlineRow, doc, extraction } from "../test-fixtures";
 import { callsTo, json, mockApi, renderApp, USER } from "../test-utils";
-
-const extraction = {
-  sender: { value: "Wohnungsbau Nordstadt eG", quote: "q", page: 1 },
-  letter_date: { value: "2025-01-31", quote: "q", page: 1 },
-  summary_en: "A utility statement with a balance of 250.10 EUR owed.",
-};
-
-const doc = (over: Record<string, unknown> = {}) => ({
-  id: "d1",
-  status: "needs_review",
-  is_synthetic: false,
-  doc_type: "utility_statement",
-  sender: null,
-  letter_date: null,
-  page_count: 2,
-  error: null,
-  created_at: "2025-03-01T10:00:00Z",
-  updated_at: "2025-03-01T10:00:00Z",
-  extraction,
-  reviewed: null,
-  provider: "gemini",
-  model: "m",
-  prompt_version: "p3",
-  input_tokens: 1,
-  output_tokens: 1,
-  pages: [
-    { page_number: 1, content_type: "image/jpeg", byte_size: 10, url: "/documents/d1/pages/1" },
-    { page_number: 2, content_type: "image/jpeg", byte_size: 10, url: "/documents/d1/pages/2" },
-  ],
-  deadlines: [],
-  ...over,
-});
 
 const base = { "GET /auth/me": () => json(USER) };
 
-it("shows what was read: sender, date, summary and the pages", async () => {
-  mockApi({ ...base, "GET /documents/d1": () => json(doc()) });
+it("a letter that needs review opens the review form, not a read-only summary", async () => {
+  mockApi({ ...base, "GET /documents/d1": () => json(doc()), "POST /documents/d1/deadline-preview": () => json({ deadlines: [], dropped: [] }) });
   renderApp("/documents/d1");
   expect(await screen.findByRole("heading", { name: "Wohnungsbau Nordstadt eG" })).toBeInTheDocument();
-  expect(screen.getByText(/Utility statement · 31 Jan 2025/)).toBeInTheDocument();
-  expect(screen.getByText(/balance of 250.10 EUR owed/)).toBeInTheDocument();
-  const page = screen.getByAltText("Page 2");
+  expect(await screen.findByText(/Check each value against the letter/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Sender")).toHaveValue("Wohnungsbau Nordstadt eG");
+});
+
+it("shows the pages of a letter that failed, as links to the full photos", async () => {
+  mockApi({ ...base, "GET /documents/d1": () => json(doc({ status: "failed", extraction: null, error: "boom" })) });
+  renderApp("/documents/d1");
+  const page = await screen.findByAltText("Page 2");
   expect(page).toHaveAttribute("src", "/documents/d1/pages/2/thumbnail?size=m");
   expect(page.closest("a")).toHaveAttribute("href", "/documents/d1/pages/2");
 });
 
 it("prefers the human-approved version over the model's", async () => {
   const reviewed = { ...extraction, sender: { value: "Corrected GmbH" } };
-  mockApi({ ...base, "GET /documents/d1": () => json(doc({ reviewed })) });
+  mockApi({ ...base, "GET /documents/d1": () => json(doc({ reviewed })), "POST /documents/d1/deadline-preview": () => json({ deadlines: [], dropped: [] }) });
   renderApp("/documents/d1");
   expect(await screen.findByRole("heading", { name: "Corrected GmbH" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Sender")).toHaveValue("Corrected GmbH");
 });
 
 it("keeps asking while the letter is being read, then shows the result", async () => {
@@ -93,7 +68,7 @@ it("lists deadlines with readable dates", async () => {
   mockApi({
     ...base,
     "GET /documents/d1": () =>
-      json(doc({ status: "confirmed", deadlines: [{ id: "x", description: "Pay the balance.", due_date: "2025-02-28" }] })),
+      json(doc({ status: "confirmed", deadlines: [deadlineRow()] })),
   });
   renderApp("/documents/d1");
   expect(await screen.findByText("Pay the balance.")).toBeInTheDocument();

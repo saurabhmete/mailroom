@@ -1,4 +1,4 @@
-import { docTypeLabel, formatDate, friendlyError, isPending, isStale, timeAgo } from "./labels";
+import { docTypeLabel, formatDate, friendlyError, isPast, isPending, isStale, timeAgo } from "./labels";
 
 it("formats calendar dates without timezone drift", () => {
   expect(formatDate("2025-03-05")).toBe("5 Mar 2025");
@@ -38,4 +38,11 @@ it("translates operator messages into advice", () => {
   expect(friendlyError("provider 'gemini' is not cleared for real letters")).not.toContain("synthetic=true");
   expect(friendlyError("ProviderError: bad key")).toBe("ProviderError: bad key");
   expect(friendlyError(null)).toBeNull();
+});
+
+it("tells whether a due date is already over, today not counting as over", () => {
+  const now = new Date(2025, 2, 5, 15, 0); // 5 March 2025, local time
+  expect(isPast("2025-03-04", now)).toBe(true);
+  expect(isPast("2025-03-05", now)).toBe(false);
+  expect(isPast("2026-01-01", now)).toBe(false);
 });

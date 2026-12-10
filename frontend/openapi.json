@@ -634,6 +634,30 @@
         "title": "DeadlineOut",
         "type": "object"
       },
+      "DeadlinePreview": {
+        "properties": {
+          "deadlines": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewItem"
+            },
+            "title": "Deadlines",
+            "type": "array"
+          },
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/DroppedOut"
+            },
+            "title": "Dropped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "deadlines",
+          "dropped"
+        ],
+        "title": "DeadlinePreview",
+        "type": "object"
+      },
       "DeadlineStatus": {
         "enum": [
           "open",
@@ -1321,6 +1345,53 @@
           "sha256"
         ],
         "title": "PageOut",
+        "type": "object"
+      },
+      "PreviewItem": {
+        "properties": {
+          "arm_reminders": {
+            "title": "Arm Reminders",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "due_date",
+          "description",
+          "quote",
+          "page",
+          "warnings",
+          "arm_reminders"
+        ],
+        "title": "PreviewItem",
         "type": "object"
       },
       "ReminderOut": {
@@ -2718,6 +2789,60 @@
           }
         },
         "summary": "Confirm Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/deadline-preview": {
+      "post": {
+        "description": "What confirming would do with the deadlines in `body` (the form as it is right now), without saving anything, so\na person sees the engine's warnings while they can still fix the data. The same pure function as confirm uses.",
+        "operationId": "preview_deadlines_documents__document_id__deadline_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Extraction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlinePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Deadlines",
         "tags": [
           "documents"
         ]

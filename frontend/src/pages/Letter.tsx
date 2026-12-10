@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type components } from "../api/client";
 import { StatusPill } from "../components/StatusPill";
 import { Alert, Button, Card, Spinner } from "../components/ui";
+import { Confirmed } from "./Confirmed";
+import { Review } from "./Review";
 import { docTypeLabel, formatDate, friendlyError, isPending, isStale } from "../lib/labels";
 
 type Detail = components["schemas"]["DocumentDetail"];
@@ -28,6 +30,7 @@ export function Letter() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [dropped, setDropped] = useState<components["schemas"]["DroppedOut"][]>([]);
 
   const query = useQuery({
     queryKey: ["document", id],
@@ -78,8 +81,9 @@ export function Letter() {
   const { sender, letterDate, summary } = facts(doc);
   const title = sender ?? (isPending(doc.status) ? "Reading your letter…" : "Letter");
 
+  const reviewing = doc.status === "needs_review";
   return (
-    <div className="space-y-4">
+    <div className={`mx-auto space-y-4 ${reviewing ? "max-w-6xl" : "max-w-3xl"}`}>
       <Link to="/" className="text-sm font-medium text-brand-700 dark:text-brand-500">
         ← Inbox
       </Link>
@@ -115,44 +119,35 @@ export function Letter() {
         </Card>
       )}
 
-      {summary && (
+      {reviewing && <Review doc={doc} onConfirmed={setDropped} />}
+      {doc.status === "confirmed" && <Confirmed doc={doc} dropped={dropped} />}
+
+      {!reviewing && summary && doc.status !== "confirmed" && (
         <Card>
           <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Summary</h2>
           <p>{summary}</p>
         </Card>
       )}
 
-      {doc.deadlines.length > 0 && (
-        <Card>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Deadlines</h2>
-          <ul className="space-y-2">
-            {doc.deadlines.map((d) => (
-              <li key={d.id} className="flex justify-between gap-3">
-                <span>{d.description}</span>
-                <span className="shrink-0 font-semibold">{formatDate(d.due_date)}</span>
-              </li>
+      {!reviewing && (
+        <section aria-label="Pages">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            {doc.pages.length} {doc.pages.length === 1 ? "page" : "pages"}
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {doc.pages.map((page) => (
+              <a key={page.page_number} href={page.url} target="_blank" rel="noreferrer" className="shrink-0">
+                <img
+                  src={`${page.url}/thumbnail?size=m`}
+                  alt={`Page ${page.page_number}`}
+                  loading="lazy"
+                  className="h-48 rounded-lg bg-slate-200 ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-700"
+                />
+              </a>
             ))}
-          </ul>
-        </Card>
+          </div>
+        </section>
       )}
-
-      <section aria-label="Pages">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          {doc.pages.length} {doc.pages.length === 1 ? "page" : "pages"}
-        </h2>
-        <div className="flex gap-3 overflow-x-auto pb-1">
-          {doc.pages.map((page) => (
-            <a key={page.page_number} href={page.url} target="_blank" rel="noreferrer" className="shrink-0">
-              <img
-                src={`${page.url}/thumbnail?size=m`}
-                alt={`Page ${page.page_number}`}
-                loading="lazy"
-                className="h-48 rounded-lg bg-slate-200 ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-700"
-              />
-            </a>
-          ))}
-        </div>
-      </section>
 
       <Card className="space-y-2">
         {!confirmingDelete ? (

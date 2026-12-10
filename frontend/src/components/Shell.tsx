@@ -47,7 +47,7 @@ export function Shell() {
           </NavLink>
         )}
       </nav>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-6 md:pb-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-10">
         <Outlet />
       </main>
     </div>

@@ -166,3 +166,12 @@ def test_document_detail_lists_its_deadlines(client, session, tmp_path):
     assert client.get(f"/documents/{doc.id}").json()["deadlines"] == []
     client.post(f"/documents/{doc.id}/confirm")
     assert len(client.get(f"/documents/{doc.id}").json()["deadlines"]) == 1
+
+
+def test_arming_reminders_for_a_date_that_has_passed_is_refused(client, session, tmp_path):
+    doc = review_doc(session, tmp_path, ("response", "2025-02-25", "bis 25.02.2025"))        # the pinned clock says 1 March 2025
+    dl = client.post(f"/documents/{doc.id}/confirm").json()["deadlines"][0]
+    assert dl["warnings"] == ["already_past"] and dl["reminders_armed"] is False
+    r = client.post(f"/deadlines/{dl['id']}/arm-reminders")
+    assert r.status_code == 409 and "already passed" in r.json()["detail"]
+    assert client.get(f"/deadlines/{dl['id']}").json()["reminders_armed"] is False

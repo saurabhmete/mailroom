@@ -19,11 +19,19 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 });
 
-/** The server's explanation of an error response, when it sent one ({"detail": "..."}). */
+/** The server's explanation of an error response, when it sent one. Handles both shapes: {"detail": "text"} and the
+ *  validation form {"detail": [{"loc": ["body", "sender"], "msg": "..."}]} (the first problem is reported). */
 export function detailOf(error: unknown): string | null {
   if (error && typeof error === "object" && "detail" in error) {
     const detail = (error as { detail: unknown }).detail;
     if (typeof detail === "string") return detail;
+    if (Array.isArray(detail) && detail[0] && typeof detail[0] === "object") {
+      const { loc, msg } = detail[0] as { loc?: unknown[]; msg?: unknown };
+      if (typeof msg === "string") {
+        const where = Array.isArray(loc) ? loc.filter((p) => p !== "body").join(" › ") : "";
+        return where ? `${where}: ${msg}` : msg;
+      }
+    }
   }
   return null;
 }

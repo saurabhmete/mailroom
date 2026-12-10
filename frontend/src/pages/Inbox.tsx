@@ -54,7 +54,7 @@ export function Inbox() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Inbox</h1>
         <Link

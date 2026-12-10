@@ -102,7 +102,7 @@ curl 'localhost:8200/notifications?unread=true'          # what the portal shows
 
 ## The web app
 
-A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Today it has sign-in, forced password change, the navigation shell and settings; the inbox, upload, review, deadlines, alerts and admin screens arrive step by step (`docs/frontend-design.md`).
+A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Built so far: sign-in and forced password change, the inbox, adding a letter from the phone camera, and the review screen (check what was read against the letter, see the deadline engine's verdict, confirm). Still to come: the due list, alerts, settings extras, admin screens and the installable app (`docs/frontend-design.md`).
 
 ```bash
 cd frontend

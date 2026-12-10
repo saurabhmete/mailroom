@@ -357,6 +357,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/{document_id}/deadline-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Deadlines
+         * @description What confirming would do with the deadlines in `body` (the form as it is right now), without saving anything, so
+         *     a person sees the engine's warnings while they can still fix the data. The same pure function as confirm uses.
+         */
+        post: operations["preview_deadlines_documents__document_id__deadline_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/{document_id}/pages/{page_number}": {
         parameters: {
             query?: never;
@@ -847,6 +868,13 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** DeadlinePreview */
+        DeadlinePreview: {
+            /** Deadlines */
+            deadlines: components["schemas"]["PreviewItem"][];
+            /** Dropped */
+            dropped: components["schemas"]["DroppedOut"][];
+        };
         /**
          * DeadlineStatus
          * @enum {string}
@@ -1086,6 +1114,26 @@ export interface components {
             page_number: number;
             /** Sha256 */
             sha256: string;
+        };
+        /** PreviewItem */
+        PreviewItem: {
+            /** Arm Reminders */
+            arm_reminders: boolean;
+            /** Description */
+            description: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Kind */
+            kind: string;
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+            /** Warnings */
+            warnings: string[];
         };
         /** ReminderOut */
         ReminderOut: {
@@ -1906,6 +1954,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfirmResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_deadlines_documents__document_id__deadline_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Extraction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeadlinePreview"];
                 };
             };
             /** @description Validation Error */

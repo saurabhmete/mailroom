@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from mailroom.auth_deps import active_user
-from mailroom.clock import get_now
+from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.models import Deadline, DeadlineStatus, User
@@ -102,12 +102,15 @@ def arm_reminders(
     session: Annotated[Session, Depends(get_session)],
     user: Annotated[User, Depends(active_user)],
     now: Annotated[datetime, Depends(get_now)],
+    today: Annotated[date, Depends(get_today)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> Deadline:
     """Override the engine: 'I looked at the warning, this one matters, remind me anyway.' Idempotent."""
     d = get_owned_deadline(session, user, deadline_id, lock=True)
     if d.status is not DeadlineStatus.OPEN:
         raise HTTPException(409, f"cannot arm reminders for a deadline that is {d.status.value}")
+    if d.due_date < today:                    # nothing would ever be scheduled, so do not pretend that reminders are on
+        raise HTTPException(409, "this date has already passed, so there is nothing left to remind you about")
     d.reminders_armed = True
     schedule_reminders(d, now, settings)
     session.commit()

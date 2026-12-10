@@ -89,7 +89,7 @@ export function Add() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Add a letter</h1>
 
       {realLettersBlocked && !synthetic && (

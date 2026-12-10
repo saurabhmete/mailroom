@@ -71,3 +71,25 @@ export function friendlyError(error: string | null | undefined): string | null {
   }
   return error;
 }
+
+export const KIND_LABEL: Record<string, string> = {
+  payment_due: "Payment due",
+  objection: "Objection",
+  cancellation: "Cancellation",
+  response: "Reply",
+  submit_document: "Send a document",
+  other: "Other",
+};
+
+/** The deadline engine's warnings, in words. (Codes come from mailroom/deadlines.py.) */
+export const WARNING_TEXT: Record<string, string> = {
+  already_past: "This date has already passed.",
+  implausible_date: "This date looks wrong: it is very far away or before the letter was written.",
+  looks_like_direct_debit: "This looks like an automatic debit, not something you have to do.",
+};
+
+/** True when a calendar date (YYYY-MM-DD) is before today in the viewer's own timezone. */
+export function isPast(isoDate: string, now: Date = new Date()): boolean {
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return isoDate < today;
+}
