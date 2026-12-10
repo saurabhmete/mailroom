@@ -4,7 +4,7 @@ A self-hosted backend that turns **photos of letters** into structured records: 
 
 It is a learning project in backend engineering (Python, FastAPI, Postgres, background jobs) and a portfolio piece, not a product or a service.
 
-> **Status: early.** Milestones M0 (feasibility), M1 (skeleton) and M2 (upload, extraction, read API) are done. There is no review/confirm flow, no deadline engine, no reminders and no UI yet. See [Limitations](#limitations-read-this-first).
+> **Status: early, API only.** Done: M0 (feasibility), M1 (skeleton), M2 (upload, extraction, read API), M3 (review and confirm, deadline engine, reminders). There is no web portal yet: reminders are delivered as in-app notifications through the API, which a portal will display. See [Limitations](#limitations-read-this-first).
 
 ## How it works
 
@@ -17,13 +17,17 @@ photo(s) ──POST /documents──▶ API ──┬─▶ files on disk (valid
                              ├─ all pages of the letter in ONE call to a vision LLM (Gemini adapter)
                              ├─ answer validated against a strict schema
                              └─▶ document status: needs_review, extraction stored as JSON
+
+human: PUT /review (optional corrections) → POST /confirm
+          └─▶ deadline engine (code) → deadlines (+ warnings) → reminders
+worker, every 5 min: turn due reminders into in-app notifications (GET /notifications)
 ```
 
 Principles (details in [`docs/idea.md`](docs/idea.md) and [`docs/decisions.md`](docs/decisions.md)):
 
 - **The LLM extracts facts, code decides.** The model only reports what is printed, each value with a verbatim quote and page number. It never computes dates or signs. Rules about deadlines and amounts live in code.
 - **Vision first, no OCR.** Pages go to a vision model directly; OCR is only a fallback if accuracy demands it.
-- **Humans confirm.** A document is `needs_review` until a person confirms it. (The confirm step is not built yet.)
+- **Humans confirm.** A document stays `needs_review` until a person confirms it. The model's answer is never edited; the human-approved version is stored separately. Deadlines and reminders are derived only from the confirmed version.
 - **Real letters are opt-in.** Every upload is treated as real unless sent with `synthetic=true`, and real letters are only sent to a provider explicitly configured as cleared for them (decision 010).
 - **Providers are pluggable.** One small interface; only a Gemini adapter exists so far.
 
@@ -54,6 +58,14 @@ curl "localhost:8200/documents?status=needs_review"      # the inbox
 curl localhost:8200/documents/<id>                       # extraction, status, error
 curl localhost:8200/documents/<id>/pages/1 -o page1.jpg  # the stored image
 curl -X POST localhost:8200/documents/<id>/retry         # re-queue a failed document
+
+# review: optionally correct (PUT the whole object), then confirm; confirming creates the deadlines
+curl -X PUT -H 'content-type: application/json' --data @corrected.json localhost:8200/documents/<id>/review
+curl -X POST localhost:8200/documents/<id>/confirm
+curl localhost:8200/deadlines                            # open deadlines, soonest first
+curl -X POST localhost:8200/deadlines/<id>/done          # or /dismiss, /reopen, /arm-reminders
+curl 'localhost:8200/reminders?state=pending'
+curl 'localhost:8200/notifications?unread=true'          # what the portal shows; POST /notifications/<id>/read
 ```
 
 **Free-tier keys and real letters.** A free-tier Gemini key may use your inputs for training. The default setting `MAILROOM_PROVIDER_ALLOWS_REAL_LETTERS=false` therefore makes the worker refuse any upload not marked `synthetic=true`. Set it to `true` only with a key whose terms exclude training on your data.
@@ -86,7 +98,8 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 ## Limitations (read this first)
 
-- **Not safe to rely on for deadlines.** There is no deadline engine, no reminders and no human confirmation step yet. Extraction can be wrong; the stored quotes exist so a person can check.
+- **Not safe to rely on for deadlines yet.** Extraction can be wrong; a human must check each letter against its quotes before confirming. The one known model error (a direct-debit date reported as a deadline) is caught by a keyword rule that can itself be wrong, which is why such deadlines are flagged and can be armed manually. Reminders have only been tested with synthetic letters and a log-only notifier.
+- **Notifications exist only inside the portal.** There is no push, email or phone notification (decision 012), so a reminder is only seen when someone opens the portal. `/ready` reports reminders that are due but undelivered (for example because the worker is down).
 - **No authentication.** The API is bound to localhost. Do not expose it to a network as it is.
 - **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
 - **One provider** (Gemini). Others are designed for, not built.
@@ -96,4 +109,4 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 ## Roadmap
 
-M3 review and confirm flow, deadline engine, reminders · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
+Before real use: hardening (auth, backups, recovery) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
