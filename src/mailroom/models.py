@@ -56,6 +56,10 @@ class Document(Base):
         Enum(DocumentStatus, native_enum=False, length=20, create_constraint=True, name="status",
              values_callable=lambda e: [m.value for m in e]),
         nullable=False, default=DocumentStatus.UPLOADED, server_default=DocumentStatus.UPLOADED.value, index=True)
+    # Owner. Nullable only during the transition (documents created before accounts existed); every query filters by
+    # `user_id == current user`, so unowned rows are visible to nobody until `adopt-orphans` assigns them. A later
+    # migration makes it NOT NULL.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     # Safety rule: a letter is treated as REAL unless the uploader says it is synthetic. Real letters are only sent to
     # a provider that is configured as cleared for them (never a free-tier key that may train on inputs).
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
@@ -165,6 +169,7 @@ class Notification(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
     # SET NULL, not CASCADE: if the deadline disappears (document reopened) the text of what was shown stays readable.
     deadline_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("deadlines.id", ondelete="SET NULL"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)   # whose it is
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     priority: Mapped[str] = mapped_column(String(10), nullable=False, default="default", server_default="default")

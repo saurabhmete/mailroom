@@ -8,6 +8,7 @@ from mailroom.extraction.schema import Extraction
 from mailroom.models import Document, DocumentStatus, Page
 from mailroom.pipeline import process_document
 from mailroom.storage import Storage
+from tests.helpers import get_or_make_user
 
 EXTRACTION = {
     "doc_type": "generic", "doc_type_confidence": 0.9,
@@ -34,8 +35,9 @@ def storage(tmp_path):
     return Storage(tmp_path)
 
 
-def make_doc(session, storage, *, synthetic=True, pages=2, status=DocumentStatus.UPLOADED):
-    doc = Document(status=status, is_synthetic=synthetic)
+def make_doc(session, storage, *, synthetic=True, pages=2, status=DocumentStatus.UPLOADED, owner=None):
+    owner = owner or get_or_make_user(session)
+    doc = Document(status=status, is_synthetic=synthetic, user_id=owner.id)
     session.add(doc)
     session.flush()
     for n in range(1, pages + 1):

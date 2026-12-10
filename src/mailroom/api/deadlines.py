@@ -11,7 +11,8 @@ from mailroom.auth_deps import active_user
 from mailroom.clock import get_now
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
-from mailroom.models import Deadline, DeadlineStatus
+from mailroom.models import Deadline, DeadlineStatus, User
+from mailroom.ownership import get_owned_deadline, owned_deadlines
 from mailroom.reminder_service import schedule_reminders
 
 router = APIRouter(prefix="/deadlines", tags=["deadlines"], dependencies=[Depends(active_user)])
@@ -41,6 +42,7 @@ class DeadlineList(BaseModel):
 @router.get("", response_model=DeadlineList)
 def list_deadlines(
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     status: DeadlineStatus | None = DeadlineStatus.OPEN,
     due_from: date | None = None,
     due_to: date | None = None,
@@ -48,7 +50,7 @@ def list_deadlines(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DeadlineList:
     """Soonest first. Defaults to open deadlines: the 'what do I have to do' list."""
-    query = select(Deadline)
+    query = owned_deadlines(user)
     if status is not None:
         query = query.where(Deadline.status == status)
     if due_from is not None:
@@ -60,23 +62,15 @@ def list_deadlines(
     return DeadlineList(items=[DeadlineOut.model_validate(r) for r in rows], total=total)
 
 
-def _locked(session: Session, deadline_id: uuid.UUID) -> Deadline:
-    d = session.get(Deadline, deadline_id, with_for_update=True)
-    if d is None:
-        raise HTTPException(404, "deadline not found")
-    return d
-
-
 @router.get("/{deadline_id}", response_model=DeadlineOut)
-def get_deadline(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
-    d = session.get(Deadline, deadline_id)
-    if d is None:
-        raise HTTPException(404, "deadline not found")
-    return d
+def get_deadline(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+                 user: Annotated[User, Depends(active_user)]) -> Deadline:
+    return get_owned_deadline(session, user, deadline_id)
 
 
-def _move(session: Session, deadline_id: uuid.UUID, target: DeadlineStatus, allowed_from: set[DeadlineStatus]) -> Deadline:
-    d = _locked(session, deadline_id)
+def _move(session: Session, user: User, deadline_id: uuid.UUID, target: DeadlineStatus,
+          allowed_from: set[DeadlineStatus]) -> Deadline:
+    d = get_owned_deadline(session, user, deadline_id, lock=True)
     if d.status not in allowed_from:
         raise HTTPException(409, f"cannot mark a deadline that is {d.status.value} as {target.value}")
     d.status = target
@@ -85,29 +79,33 @@ def _move(session: Session, deadline_id: uuid.UUID, target: DeadlineStatus, allo
 
 
 @router.post("/{deadline_id}/done", response_model=DeadlineOut)
-def mark_done(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
-    return _move(session, deadline_id, DeadlineStatus.DONE, {DeadlineStatus.OPEN})
+def mark_done(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)]) -> Deadline:
+    return _move(session, user, deadline_id, DeadlineStatus.DONE, {DeadlineStatus.OPEN})
 
 
 @router.post("/{deadline_id}/dismiss", response_model=DeadlineOut)
-def dismiss(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
-    return _move(session, deadline_id, DeadlineStatus.DISMISSED, {DeadlineStatus.OPEN})
+def dismiss(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)]) -> Deadline:
+    return _move(session, user, deadline_id, DeadlineStatus.DISMISSED, {DeadlineStatus.OPEN})
 
 
 @router.post("/{deadline_id}/reopen", response_model=DeadlineOut)
-def reopen(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
-    return _move(session, deadline_id, DeadlineStatus.OPEN, {DeadlineStatus.DONE, DeadlineStatus.DISMISSED})
+def reopen(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)]) -> Deadline:
+    return _move(session, user, deadline_id, DeadlineStatus.OPEN, {DeadlineStatus.DONE, DeadlineStatus.DISMISSED})
 
 
 @router.post("/{deadline_id}/arm-reminders", response_model=DeadlineOut)
 def arm_reminders(
     deadline_id: uuid.UUID,
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     now: Annotated[datetime, Depends(get_now)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> Deadline:
     """Override the engine: 'I looked at the warning, this one matters, remind me anyway.' Idempotent."""
-    d = _locked(session, deadline_id)
+    d = get_owned_deadline(session, user, deadline_id, lock=True)
     if d.status is not DeadlineStatus.OPEN:
         raise HTTPException(409, f"cannot arm reminders for a deadline that is {d.status.value}")
     d.reminders_armed = True

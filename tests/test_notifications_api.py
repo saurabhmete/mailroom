@@ -8,7 +8,7 @@ from mailroom.clock import get_now
 from mailroom.db import get_session
 from mailroom.main import create_app
 from mailroom.models import Notification
-from tests.helpers import as_user
+from tests.helpers import as_user, get_or_make_user
 
 NOW = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 
@@ -23,7 +23,7 @@ def client(session):
 
 
 def add(session, title, minute):
-    n = Notification(title=title, body="b", created_at=datetime(2025, 3, 1, 10, minute, tzinfo=UTC))
+    n = Notification(user_id=get_or_make_user(session).id, title=title, body="b", created_at=datetime(2025, 3, 1, 10, minute, tzinfo=UTC))
     session.add(n)
     session.commit()
     return n

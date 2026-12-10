@@ -9,7 +9,7 @@ from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.main import create_app
-from mailroom.models import Deadline, DeadlineStatus, DocumentStatus, Notification, Reminder
+from mailroom.models import Deadline, DeadlineStatus, DocumentStatus, Notification, Reminder, UserRole
 from mailroom.reminder_service import deliver_due_reminders, overdue_status
 from mailroom.storage import Storage
 from tests.helpers import as_user
@@ -159,16 +159,23 @@ def test_a_failure_before_commit_leaves_the_reminder_for_the_next_tick(session, 
 
 
 # ---- the health signal and the listing ----
-def test_stuck_reminders_show_up_in_ready(client, session):
+def test_stuck_reminders_show_up_in_the_admin_status(client, session):
     due_reminder(session, minutes_ago=60)
-    body = client.get("/ready").json()
+    admin_client = TestClient(client.app)
+    as_user(client.app, session, "boss", UserRole.ADMIN)
+    body = admin_client.get("/admin/status").json()
     assert body["reminders_overdue"] == 1 and body["oldest_overdue_since"] is not None
     assert overdue_status(session, NOW)[0] == 1
 
 
 def test_a_reminder_just_due_is_not_yet_counted_as_stuck(client, session):
     due_reminder(session, minutes_ago=2)
-    assert client.get("/ready").json()["reminders_overdue"] == 0
+    as_user(client.app, session, "boss", UserRole.ADMIN)
+    assert client.get("/admin/status").json()["reminders_overdue"] == 0
+
+
+def test_the_admin_status_is_for_admins_only(client):
+    assert client.get("/admin/status").status_code == 403         # the default test user is an ordinary user
 
 
 def test_reminders_listing_filters_by_state(client, session):

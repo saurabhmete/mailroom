@@ -64,7 +64,8 @@ def deliver_due_reminders(session: Session, now: datetime, settings: Settings) -
                            .with_for_update(of=Reminder, skip_locked=True)).all()
     for rem in rows:
         title, body, priority = _message(rem.deadline, now, settings)
-        session.add(Notification(deadline_id=rem.deadline_id, title=title, body=body, priority=priority))
+        session.add(Notification(deadline_id=rem.deadline_id, user_id=rem.deadline.document.user_id,
+                                 title=title, body=body, priority=priority))
         rem.sent_at = now
         session.commit()
     return len(rows)

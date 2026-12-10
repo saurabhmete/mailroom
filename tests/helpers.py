@@ -10,8 +10,14 @@ def make_user(session, username="tester", role=UserRole.USER, **kw) -> User:
     return user
 
 
+def get_or_make_user(session, username="tester", role=UserRole.USER) -> User:
+    user = session.query(User).filter_by(username=username).one_or_none()
+    return user or make_user(session, username, role)
+
+
 def as_user(app, session, username="tester", role=UserRole.USER) -> User:
-    """Make every protected route of `app` act as this user, without going through the login form."""
-    user = make_user(session, username, role)
+    """Make every protected route of `app` act as this user, without going through the login form. The default user is
+    also the default owner of documents made by `make_doc`, so single-user tests need no extra wiring."""
+    user = get_or_make_user(session, username, role)
     app.dependency_overrides[active_user] = lambda: user
     return user

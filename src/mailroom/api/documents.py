@@ -17,7 +17,8 @@ from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
 from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
-from mailroom.models import Document, DocumentStatus, Page
+from mailroom.models import Document, DocumentStatus, Page, User
+from mailroom.ownership import get_owned_document, owned_documents
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
 log = logging.getLogger(__name__)
@@ -124,6 +125,7 @@ def read_limited(upload: UploadFile, limit: int) -> bytes:
 def upload_document(
     files: list[UploadFile],
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
     synthetic: Annotated[bool, Form(description="Declare the letter as synthetic/test data (default: treated as real).")] = False,
 ) -> Document:
@@ -143,7 +145,7 @@ def upload_document(
             stored = storage.save_page(doc_id, number, ext, content_type, data)
             pages.append(Page(page_number=number, storage_path=stored.relative_path, content_type=stored.content_type,
                               byte_size=stored.byte_size, sha256=stored.sha256))
-        doc = Document(id=doc_id, status=DocumentStatus.UPLOADED, is_synthetic=synthetic, pages=pages)
+        doc = Document(id=doc_id, user_id=user.id, status=DocumentStatus.UPLOADED, is_synthetic=synthetic, pages=pages)
         session.add(doc)
         enqueue_process_document(session, doc_id)   # same transaction: the job exists if and only if the document does
         session.commit()
@@ -157,12 +159,13 @@ def upload_document(
 @router.get("", response_model=DocumentList)
 def list_documents(
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     status: DocumentStatus | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DocumentList:
     """Newest first. `status=needs_review` is the 'inbox' of letters waiting for a human."""
-    query = select(Document)
+    query = owned_documents(user)
     if status is not None:
         query = query.where(Document.status == status)
     total = session.scalar(select(func.count()).select_from(query.subquery()))
@@ -171,27 +174,22 @@ def list_documents(
     return DocumentList(items=[DocumentSummary(**summarize(r)) for r in rows], total=total)
 
 
-def _get_or_404(session: Session, document_id: uuid.UUID) -> Document:
-    doc = session.get(Document, document_id)
-    if doc is None:
-        raise HTTPException(404, "document not found")
-    return doc
-
-
 @router.get("/{document_id}", response_model=DocumentDetail)
-def get_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
-    return detail(_get_or_404(session, document_id))
+def get_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+                 user: Annotated[User, Depends(active_user)]) -> DocumentDetail:
+    return detail(get_owned_document(session, user, document_id))
 
 
 @router.get("/{document_id}/pages/{page_number}")
 def get_page(
     document_id: uuid.UUID, page_number: int,
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> FileResponse:
     """The stored page image. The path comes from our database, never from the request, and is checked to stay
     inside the storage root. Letters are private, so browsers and proxies are told not to cache them."""
-    doc = _get_or_404(session, document_id)
+    doc = get_owned_document(session, user, document_id)
     page = next((p for p in doc.pages if p.page_number == page_number), None)
     if page is None:
         raise HTTPException(404, "page not found")
@@ -208,24 +206,16 @@ def get_page(
 
 
 @router.post("/{document_id}/retry", status_code=202, response_model=DocumentDetail)
-def retry_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+def retry_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+                   user: Annotated[User, Depends(active_user)]) -> DocumentDetail:
     """Queue a failed document again, for example after fixing the provider key or configuration.
     Only `failed` documents can be retried; the worker performs the status change."""
-    doc = session.get(Document, document_id, with_for_update=True)
-    if doc is None:
-        raise HTTPException(404, "document not found")
+    doc = get_owned_document(session, user, document_id, lock=True)
     if doc.status is not DocumentStatus.FAILED:
         raise HTTPException(409, f"only failed documents can be retried (this one is {doc.status.value})")
     enqueue_process_document(session, doc.id)
     session.commit()
     return detail(doc)
-
-
-def _locked(session: Session, document_id: uuid.UUID) -> Document:
-    doc = session.get(Document, document_id, with_for_update=True)
-    if doc is None:
-        raise HTTPException(404, "document not found")
-    return doc
 
 
 def _require_status(doc: Document, *allowed: DocumentStatus, action: str) -> None:
@@ -234,10 +224,11 @@ def _require_status(doc: Document, *allowed: DocumentStatus, action: str) -> Non
 
 
 @router.put("/{document_id}/review", response_model=DocumentDetail)
-def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Session, Depends(get_session)],
+                user: Annotated[User, Depends(active_user)]) -> DocumentDetail:
     """Save the human-corrected version (the whole object, validated by the same schema as the model's answer).
     The model's original `extraction` is never touched."""
-    doc = _locked(session, document_id)
+    doc = get_owned_document(session, user, document_id, lock=True)
     _require_status(doc, DocumentStatus.NEEDS_REVIEW, action="edit the review of")
     doc.reviewed = body.model_dump(mode="json")
     doc.reviewed_at = datetime.now(UTC)
@@ -250,6 +241,7 @@ def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Ses
 def confirm_document(
     document_id: uuid.UUID,
     session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
     today: Annotated[date, Depends(get_today)],
     now: Annotated[datetime, Depends(get_now)],
     settings: Annotated[Settings, Depends(get_settings)],
@@ -257,7 +249,7 @@ def confirm_document(
     """'I checked it, it is right.' With no saved edits, the model's answer is approved as it is.
     The deadline engine runs on the reviewed data IN THE SAME TRANSACTION as the status change: either the
     document is confirmed and its deadlines exist, or nothing happened."""
-    doc = _locked(session, document_id)
+    doc = get_owned_document(session, user, document_id, lock=True)
     _require_status(doc, DocumentStatus.NEEDS_REVIEW, action="confirm")
     if doc.reviewed is None:
         if doc.extraction is None:
@@ -275,10 +267,11 @@ def confirm_document(
 
 
 @router.post("/{document_id}/reopen", response_model=DocumentDetail)
-def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+                    user: Annotated[User, Depends(active_user)]) -> DocumentDetail:
     """Take a confirmed document back to review to fix a mistake. The saved review is kept and editable.
     Open deadlines (and with them their reminders) are removed; done and dismissed ones are kept."""
-    doc = _locked(session, document_id)
+    doc = get_owned_document(session, user, document_id, lock=True)
     _require_status(doc, DocumentStatus.CONFIRMED, action="reopen")
     remove_open_deadlines(session, doc)
     doc.transition_to(DocumentStatus.NEEDS_REVIEW)
