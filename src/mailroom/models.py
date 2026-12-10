@@ -221,3 +221,13 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(50), nullable=False)
     target: Mapped[str | None] = mapped_column(String(100))
     detail: Mapped[str | None] = mapped_column(Text)
+
+
+class LoginFailure(Base):
+    """One wrong password attempt, kept only long enough to enforce the lock (older rows are purged)."""
+    __tablename__ = "login_failures"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    ip: Mapped[str] = mapped_column(String(64), nullable=False)
+    username: Mapped[str] = mapped_column(String(64), nullable=False)      # what was typed, normalised and truncated

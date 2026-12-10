@@ -9,6 +9,9 @@ x-app: &app
   environment:
     MAILROOM_ENVIRONMENT: dev
     MAILROOM_STORAGE_ROOT: /data/storage
+    MAILROOM_COOKIE_SECURE: ${MAILROOM_COOKIE_SECURE:-false}           # true when reached over HTTPS (Tailscale)
+    MAILROOM_TRUSTED_PROXY_HOPS: ${MAILROOM_TRUSTED_PROXY_HOPS:-0}     # 1 when `tailscale serve` sits in front
+    MAILROOM_ALLOWED_ORIGINS: ${MAILROOM_ALLOWED_ORIGINS:-[]}          # JSON list, the https address you browse to
     MAILROOM_DB_HOST: db          # inside the Compose network the db is reachable by service name, on its real port
     MAILROOM_DB_PORT: "5432"
     MAILROOM_DB_PASSWORD: ${MAILROOM_DB_PASSWORD:?set MAILROOM_DB_PASSWORD in .env}

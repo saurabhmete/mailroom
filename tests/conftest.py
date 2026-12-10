@@ -1,5 +1,13 @@
+import os
 import sys
 from pathlib import Path
+
+# Tests must not depend on a developer's .env (it holds the DB password, which they do need, but also deployment
+# choices such as secure cookies or a trusted proxy). Environment variables beat .env, so pin the deployment-specific
+# settings to their defaults before anything reads Settings.
+for _name, _default in {"MAILROOM_COOKIE_SECURE": "false", "MAILROOM_TRUSTED_PROXY_HOPS": "0", "MAILROOM_ALLOWED_ORIGINS": "[]",
+                        "MAILROOM_STORAGE_ROOT": "data/storage", "MAILROOM_ENVIRONMENT": "test"}.items():
+    os.environ[_name] = _default
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "spike"))
 

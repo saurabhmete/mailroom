@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,7 @@ from mailroom.clock import get_now
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.models import User, UserRole
+from mailroom.throttle import clear_failures, client_ip, normalize_attempt, record_failure, seconds_locked
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -41,15 +43,24 @@ def _set_cookie(response: Response, token: str, settings: Settings) -> None:
                         httponly=True, samesite="lax", secure=settings.cookie_secure)
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=UserOut, responses={429: {"description": "Too many wrong passwords; see Retry-After"}})
 def login(body: LoginIn, request: Request, response: Response, session: Annotated[Session, Depends(get_session)],
-          now: Annotated[datetime, Depends(get_now)], settings: Annotated[Settings, Depends(get_settings)]) -> User:
-    ip = request.client.host if request.client else None
+          now: Annotated[datetime, Depends(get_now)], settings: Annotated[Settings, Depends(get_settings)]):
+    ip = client_ip(request, settings)
+    attempted = normalize_attempt(body.username)
+    wait = seconds_locked(session, ip, attempted, now, settings)
+    if wait:                                   # refused before the password is even looked at
+        return JSONResponse({"detail": "too many failed attempts; try again later"}, status_code=429,
+                            headers={"Retry-After": str(wait)})
     user = authenticate(session, body.username, body.password, now)
     if user is None:
-        audit(session, "login_failed", target=body.username.strip().lower()[:64], detail=f"ip={ip}")
+        locked_now = record_failure(session, ip, attempted, now, settings)
+        audit(session, "login_failed", target=attempted, detail=f"ip={ip}")
+        if locked_now:
+            audit(session, "login_locked", target=attempted, detail=f"ip={ip}")        # once per lock, not per blocked try
         session.commit()
         raise HTTPException(401, "wrong username or password")    # one message for every kind of failure
+    clear_failures(session, ip, attempted)
     token = start_session(session, user, now, settings)
     audit(session, "login_ok", actor=user, target=user.username, detail=f"ip={ip}")
     session.commit()

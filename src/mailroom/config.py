@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     session_days: int = 30                      # lifetime, renewed while the user keeps using the app
     cookie_name: str = "mailroom_session"
     cookie_secure: bool = False                 # set true when served over HTTPS (browsers then only send it over TLS)
+    # Brute-force protection and browser safety (docs/auth-design.md, step 4)
+    login_max_failures: int = 5                 # wrong passwords from one address for one username ...
+    login_window_minutes: int = 15              # ... within this window lock that pair for the rest of the window
+    login_max_failures_per_ip: int = 20         # across ALL usernames from one address (password spraying)
+    trusted_proxy_hops: int = 0                 # reverse proxies in front of the API; 0 = ignore X-Forwarded-For entirely
+    allowed_origins: list[str] = []             # extra browser origins allowed to call the API (e.g. a dev frontend)
+    max_body_bytes: int = 1024 * 1024           # any request body except an upload (JSON is tiny); bigger gets 413
+    docs_enabled: bool = True                   # /docs and /openapi.json; switch off for a public deployment with a frontend
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005

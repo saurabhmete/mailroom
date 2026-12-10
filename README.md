@@ -52,7 +52,7 @@ curl localhost:8200/ready        # {"status":"ready"}
 
 The API listens on `127.0.0.1:8200` only. Interactive docs: `http://127.0.0.1:8200/docs`.
 
-Create the first administrator on the server (it asks for the password; the first account also takes ownership of any letters uploaded before accounts existed):
+Create the first administrator on the server (it asks for the password, or use `--temporary` to get a generated one-time password that must be changed at first login; the first account also takes ownership of any letters uploaded before accounts existed):
 
 ```bash
 docker compose exec api python -m mailroom create-admin <username>
@@ -65,6 +65,20 @@ Everything except `/health` and `/ready` needs a login. With curl, keep the sess
 curl -c jar -H 'content-type: application/json' -d '{"username":"you","password":"..."}' localhost:8200/auth/login
 curl -b jar localhost:8200/documents          # use -b jar on every call below
 ```
+### Reach it from your devices (Tailscale, HTTPS)
+
+The API only listens on `127.0.0.1:8200`. Let Tailscale terminate HTTPS and forward to it. Tailscale allows HTTPS on ports 443, 8443 and 10000, so pick one that is free (`tailscale serve status` / `tailscale funnel status` lists the used ones).
+
+```bash
+# Reachable from any browser, no Tailscale app needed on the device (the login page is PUBLIC):
+sudo tailscale funnel --bg --https=10000 http://127.0.0.1:8200
+# Or reachable only from devices signed into your tailnet (nothing public, needs the Tailscale app on each device):
+sudo tailscale serve --bg --https=10000 http://127.0.0.1:8200
+```
+Then in `.env` set `MAILROOM_COOKIE_SECURE=true`, `MAILROOM_TRUSTED_PROXY_HOPS=1` and `MAILROOM_ALLOWED_ORIGINS='["https://<pi-name>.<tailnet>.ts.net:10000"]'`, and run `docker compose up -d`. Open `https://<pi-name>.<tailnet>.ts.net:10000/docs`. After the first login, check `GET /admin/audit`: the `ip=` of your login should be your real address, not the Docker gateway. Turn it off with `sudo tailscale funnel --https=10000 off` (or `serve`).
+
+With Funnel the password is the only protection against the whole internet: use a long passphrase. Brute-force lockout, an `Origin` check, request size limits and security headers are built in; two-factor login is not (yet).
+
 An admin adds people with `POST /admin/users` (returns a one-time temporary password; the person must choose their own at first login), and manages them with `PATCH /admin/users/<id>`, `POST /admin/users/<id>/reset-password` and `DELETE /admin/users/<id>?confirm=<username>` (deletes the account and all its data). `GET /admin/audit` lists logins and account changes. A letter owner can remove a letter completely with `DELETE /documents/<id>`.
 
 ```bash
@@ -99,6 +113,19 @@ ruff check .
 
 Layout: `src/mailroom/` (API, models, pipeline, worker tasks, extraction), `migrations/` (Alembic, includes the queue schema), `tests/`, `spike/` (the M0 experiment: synthetic letters, generator, scorer), `docs/`.
 
+## Security settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MAILROOM_COOKIE_SECURE` | `false` | Set `true` when served over HTTPS: the session cookie is then only sent over TLS, and HSTS is sent. |
+| `MAILROOM_TRUSTED_PROXY_HOPS` | `0` | Number of reverse proxies in front. `0` ignores `X-Forwarded-For`; `1` uses the address your proxy appended. |
+| `MAILROOM_ALLOWED_ORIGINS` | `[]` | JSON list of extra browser origins allowed to call the API, e.g. `["http://localhost:5173"]` for a dev frontend. |
+| `MAILROOM_LOGIN_MAX_FAILURES` | `5` | Wrong passwords per address and username within the window before a lock. |
+| `MAILROOM_LOGIN_WINDOW_MINUTES` | `15` | Length of that window. |
+| `MAILROOM_SESSION_DAYS` | `30` | Session lifetime, renewed while in use. |
+| `MAILROOM_MAX_BODY_BYTES` | `1048576` | Largest request body except an upload; larger gets 413. |
+| `MAILROOM_DOCS_ENABLED` | `true` | Serve `/docs` and `/openapi.json`; set `false` for a public deployment once a frontend exists. |
+
 ## What the M0 experiment showed (and does not show)
 
 Feasibility test with **synthetic** German letters rendered as fake phone photos, model `gemini-3.5-flash-lite` (the cheapest Gemini), temperature 0, forced JSON schema.
@@ -116,7 +143,7 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 - **Not safe to rely on for deadlines yet.** Extraction can be wrong; a human must check each letter against its quotes before confirming. The one known model error (a direct-debit date reported as a deadline) is caught by a keyword rule that can itself be wrong, which is why such deadlines are flagged and can be armed manually. Reminders have only been tested with synthetic letters and a log-only notifier.
 - **Notifications exist only inside the portal.** There is no push, email or phone notification (decision 012), so a reminder is only seen when someone opens the portal. `/ready` reports reminders that are due but undelivered (for example because the worker is down).
-- **Login is basic.** Accounts and per-user isolation exist, but there is no brute-force throttling yet, no CSRF `Origin` check, and no HTTPS (set `MAILROOM_COOKIE_SECURE=true` once you serve over TLS). Do not expose it to the internet as it is.
+- **Not ready for the open internet.** Login has brute-force throttling, an `Origin` check and security headers, but there is no HTTPS built in: put a TLS-terminating proxy in front (for example Tailscale or Caddy), then set `MAILROOM_COOKIE_SECURE=true` and `MAILROOM_TRUSTED_PROXY_HOPS=1`. Without a declared proxy, clients reaching the published Docker port all appear as the Docker gateway address, so the per-address limit is coarse. No two-factor authentication.
 - **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
 - **One provider** (Gemini). Others are designed for, not built.
 - **Files are stored unencrypted** on the host's disk. Encryption at rest and backups are planned for a later milestone.
@@ -125,4 +152,4 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 ## Roadmap
 
-Before real use: hardening (login throttling, HTTPS, stalled-job recovery, backups) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
+Before real use: hardening (HTTPS, stalled-job recovery, backups, encryption at rest) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
