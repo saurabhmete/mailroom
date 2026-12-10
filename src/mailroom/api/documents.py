@@ -1,10 +1,13 @@
+import logging
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
 
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
@@ -12,6 +15,7 @@ from mailroom.jobs import enqueue_process_document
 from mailroom.models import Document, DocumentStatus, Page
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
@@ -30,6 +34,61 @@ class DocumentOut(BaseModel):
     is_synthetic: bool
     created_at: datetime
     pages: list[PageOut]
+
+
+class DocumentSummary(BaseModel):
+    id: uuid.UUID
+    status: DocumentStatus
+    is_synthetic: bool
+    doc_type: str | None
+    sender: str | None            # copied out of the extraction for list views
+    letter_date: str | None
+    page_count: int
+    error: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PageInfo(BaseModel):
+    page_number: int
+    content_type: str
+    byte_size: int
+    url: str
+
+
+class DocumentDetail(DocumentSummary):
+    extraction: dict[str, Any] | None     # exactly what the model returned (validated); None until processed
+    provider: str | None
+    model: str | None
+    prompt_version: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    pages: list[PageInfo]
+
+
+class DocumentList(BaseModel):
+    items: list[DocumentSummary]
+    total: int
+
+
+def _extracted(doc: Document, key: str) -> str | None:
+    node = (doc.extraction or {}).get(key) or {}
+    return node.get("value")
+
+
+def summarize(doc: Document) -> dict:
+    return dict(
+        id=doc.id, status=doc.status, is_synthetic=doc.is_synthetic, doc_type=doc.doc_type,
+        sender=_extracted(doc, "sender"), letter_date=_extracted(doc, "letter_date"),
+        page_count=len(doc.pages), error=doc.error, created_at=doc.created_at, updated_at=doc.updated_at)
+
+
+def detail(doc: Document) -> DocumentDetail:
+    return DocumentDetail(
+        **summarize(doc), extraction=doc.extraction, provider=doc.provider, model=doc.model,
+        prompt_version=doc.prompt_version, input_tokens=doc.input_tokens, output_tokens=doc.output_tokens,
+        pages=[PageInfo(page_number=p.page_number, content_type=p.content_type, byte_size=p.byte_size,
+                        url=f"/documents/{doc.id}/pages/{p.page_number}") for p in doc.pages])
 
 
 def read_limited(upload: UploadFile, limit: int) -> bytes:
@@ -72,3 +131,70 @@ def upload_document(
         storage.remove_document(doc_id)    # no orphan files if anything failed: bad page 3 must not leave pages 1-2 behind
         raise
     return doc
+
+
+@router.get("", response_model=DocumentList)
+def list_documents(
+    session: Annotated[Session, Depends(get_session)],
+    status: DocumentStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DocumentList:
+    """Newest first. `status=needs_review` is the 'inbox' of letters waiting for a human."""
+    query = select(Document)
+    if status is not None:
+        query = query.where(Document.status == status)
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    rows = session.scalars(query.options(selectinload(Document.pages))
+                           .order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)).all()
+    return DocumentList(items=[DocumentSummary(**summarize(r)) for r in rows], total=total)
+
+
+def _get_or_404(session: Session, document_id: uuid.UUID) -> Document:
+    doc = session.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(404, "document not found")
+    return doc
+
+
+@router.get("/{document_id}", response_model=DocumentDetail)
+def get_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+    return detail(_get_or_404(session, document_id))
+
+
+@router.get("/{document_id}/pages/{page_number}")
+def get_page(
+    document_id: uuid.UUID, page_number: int,
+    session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> FileResponse:
+    """The stored page image. The path comes from our database, never from the request, and is checked to stay
+    inside the storage root. Letters are private, so browsers and proxies are told not to cache them."""
+    doc = _get_or_404(session, document_id)
+    page = next((p for p in doc.pages if p.page_number == page_number), None)
+    if page is None:
+        raise HTTPException(404, "page not found")
+    try:
+        path = Storage(settings.storage_root).open_path(page.storage_path)
+    except ValueError:
+        log.error("page %s of document %s points outside the storage root", page_number, document_id)
+        raise HTTPException(404, "page not found") from None
+    if not path.is_file():
+        log.error("page file missing: document %s page %s", document_id, page_number)
+        raise HTTPException(404, "page file missing")
+    return FileResponse(path, media_type=page.content_type,
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/{document_id}/retry", status_code=202, response_model=DocumentDetail)
+def retry_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+    """Queue a failed document again, for example after fixing the provider key or configuration.
+    Only `failed` documents can be retried; the worker performs the status change."""
+    doc = session.get(Document, document_id, with_for_update=True)
+    if doc is None:
+        raise HTTPException(404, "document not found")
+    if doc.status is not DocumentStatus.FAILED:
+        raise HTTPException(409, f"only failed documents can be retried (this one is {doc.status.value})")
+    enqueue_process_document(session, doc.id)
+    session.commit()
+    return detail(doc)
