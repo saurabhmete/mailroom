@@ -85,3 +85,45 @@ def test_bad_second_page_leaves_no_files_or_rows(client, session, tmp_path):
     assert count(session, "documents") == 0
     leftovers = list(Path(tmp_path).rglob("*.jpg"))
     assert leftovers == []             # page 1 was written, then cleaned up when page 2 failed
+
+
+def jobs(session, task="process_document"):
+    return session.execute(
+        text("select status, args from procrastinate_jobs where task_name = :t"), {"t": task}).all()
+
+
+def test_upload_enqueues_exactly_one_job_for_the_document(client, session):
+    doc_id = client.post("/documents", files=files(image_bytes(), image_bytes())).json()["id"]
+    rows = jobs(session)
+    assert len(rows) == 1
+    assert rows[0].status == "todo"
+    assert rows[0].args == {"document_id": doc_id}
+
+
+def test_no_job_when_validation_fails(client, session):
+    client.post("/documents", files=files(b"not an image"))
+    assert jobs(session) == []
+
+
+def test_commit_failure_leaves_neither_document_nor_job(client, session, monkeypatch, tmp_path):
+    """The reason for choosing Procrastinate (decision 008): if the transaction does not commit, the job vanishes too.
+    A queue on a separate connection (Redis, or a second DB connection) would already hold the job here."""
+    def boom():
+        raise RuntimeError("commit failed")
+    monkeypatch.setattr(session, "commit", boom)
+    with pytest.raises(RuntimeError):
+        client.post("/documents", files=files(image_bytes()))
+    assert count(session, "documents") == 0
+    assert jobs(session) == []
+    assert list(tmp_path.rglob("*.jpg")) == []      # files cleaned up as well
+
+
+def test_enqueue_failure_leaves_no_document(client, session, monkeypatch):
+    import mailroom.api.documents as api
+
+    def boom(*a, **k):
+        raise RuntimeError("queue down")
+    monkeypatch.setattr(api, "enqueue_process_document", boom)
+    with pytest.raises(RuntimeError):
+        client.post("/documents", files=files(image_bytes()))
+    assert count(session, "documents") == 0

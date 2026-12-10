@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
+from mailroom.jobs import enqueue_process_document
 from mailroom.models import Document, DocumentStatus, Page
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
@@ -62,6 +63,7 @@ def upload_document(
                               byte_size=stored.byte_size, sha256=stored.sha256))
         doc = Document(id=doc_id, status=DocumentStatus.UPLOADED, pages=pages)
         session.add(doc)
+        enqueue_process_document(session, doc_id)   # same transaction: the job exists if and only if the document does
         session.commit()
     except BaseException:
         session.rollback()
