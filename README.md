@@ -100,6 +100,18 @@ curl 'localhost:8200/notifications?unread=true'          # what the portal shows
 
 **Free-tier keys and real letters.** A free-tier Gemini key may use your inputs for training. The default setting `MAILROOM_PROVIDER_ALLOWS_REAL_LETTERS=false` therefore makes the worker refuse any upload not marked `synthetic=true`. Set it to `true` only with a key whose terms exclude training on your data.
 
+## The web app
+
+A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Today it has sign-in, forced password change, the navigation shell and settings; the inbox, upload, review, deadlines, alerts and admin screens arrive step by step (`docs/frontend-design.md`).
+
+```bash
+cd frontend
+npm install            # needs Node 22; on the Pi, run npm through Docker: docker run --rm -v "$PWD":/app -w /app node:22-alpine npm ...
+npm test               # Vitest
+npm run typecheck
+python ../scripts/export_openapi.py && npm run gen:api     # after any API change, to refresh the typed client
+```
+
 ## Develop
 
 ```bash
@@ -111,7 +123,7 @@ pytest                           # ~90 tests; DB tests skip if Postgres is unrea
 ruff check .
 ```
 
-Layout: `src/mailroom/` (API, models, pipeline, worker tasks, extraction), `migrations/` (Alembic, includes the queue schema), `tests/`, `spike/` (the M0 experiment: synthetic letters, generator, scorer), `docs/`.
+Layout: `frontend/` (the React web app), `src/mailroom/` (API, models, pipeline, worker tasks, extraction), `migrations/` (Alembic, includes the queue schema), `tests/`, `spike/` (the M0 experiment: synthetic letters, generator, scorer), `docs/`.
 
 ## Security settings (environment variables)
 

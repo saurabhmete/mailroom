@@ -45,6 +45,9 @@ services:
     <<: *app
     ports:
       - "127.0.0.1:8200:8000"
+      # Also reachable on the Pi's Tailscale address, so a phone with Tailscale can open the app (set
+      # MAILROOM_TAILNET_IP in .env). Unset, it stays on a second loopback address and exposes nothing.
+      - "${MAILROOM_TAILNET_IP:-127.0.0.2}:8200:8000"
     depends_on:
       migrate: {condition: service_completed_successfully}
     healthcheck:

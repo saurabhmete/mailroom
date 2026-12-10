@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = []             # extra browser origins allowed to call the API (e.g. a dev frontend)
     max_body_bytes: int = 1024 * 1024           # any request body except an upload (JSON is tiny); bigger gets 413
     docs_enabled: bool = True                   # /docs and /openapi.json; switch off for a public deployment with a frontend
+    frontend_dir: Path | None = None            # built web app to serve under /app/ (the Docker image sets this)
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005

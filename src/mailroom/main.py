@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from mailroom import __version__
 from mailroom.api import admin, auth, deadlines, documents, health, notifications, reminders
 from mailroom.config import Settings, get_settings
+from mailroom.frontend import mount_frontend
 from mailroom.web_security import BodyLimitMiddleware, OriginCheckMiddleware, SecurityHeadersMiddleware
 
 
@@ -23,6 +24,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(deadlines.router)
     app.include_router(reminders.router)
     app.include_router(notifications.router)
+    if settings.frontend_dir is not None:
+        mount_frontend(app, settings.frontend_dir)
     return app
 
 

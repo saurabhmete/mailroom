@@ -9,3 +9,5 @@ spike/results/real/
 eval/data/
 *.secret
 *.egg-info/
+frontend/node_modules/
+frontend/dist/
