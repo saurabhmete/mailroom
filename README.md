@@ -1,0 +1,99 @@
+# Mailroom
+
+A self-hosted backend that turns **photos of letters** into structured records: document type, key facts, a plain-language summary, deadlines, and (later) cost history. German letters first (utility statements, health-insurance notices, tax notices).
+
+It is a learning project in backend engineering (Python, FastAPI, Postgres, background jobs) and a portfolio piece, not a product or a service.
+
+> **Status: early.** Milestones M0 (feasibility), M1 (skeleton) and M2 (upload, extraction, read API) are done. There is no review/confirm flow, no deadline engine, no reminders and no UI yet. See [Limitations](#limitations-read-this-first).
+
+## How it works
+
+```
+photo(s) ──POST /documents──▶ API ──┬─▶ files on disk (validated JPEG/PNG)
+                                    └─▶ Postgres: document + pages + job   (one transaction)
+                                                      │
+                          worker ◀── job queue (Procrastinate, in Postgres)
+                             │
+                             ├─ all pages of the letter in ONE call to a vision LLM (Gemini adapter)
+                             ├─ answer validated against a strict schema
+                             └─▶ document status: needs_review, extraction stored as JSON
+```
+
+Principles (details in [`docs/idea.md`](docs/idea.md) and [`docs/decisions.md`](docs/decisions.md)):
+
+- **The LLM extracts facts, code decides.** The model only reports what is printed, each value with a verbatim quote and page number. It never computes dates or signs. Rules about deadlines and amounts live in code.
+- **Vision first, no OCR.** Pages go to a vision model directly; OCR is only a fallback if accuracy demands it.
+- **Humans confirm.** A document is `needs_review` until a person confirms it. (The confirm step is not built yet.)
+- **Real letters are opt-in.** Every upload is treated as real unless sent with `synthetic=true`, and real letters are only sent to a provider explicitly configured as cleared for them (decision 010).
+- **Providers are pluggable.** One small interface; only a Gemini adapter exists so far.
+
+## Run it
+
+Requirements: Docker with Compose. Developed and run on a Raspberry Pi (arm64).
+
+```bash
+# 1. Database password (stays out of git)
+printf 'MAILROOM_DB_PASSWORD=%s\n' "$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')" > .env
+chmod 600 .env
+
+# 2. LLM key, outside the repo; only the worker container receives it
+mkdir -p ~/.config/mailroom && chmod 700 ~/.config/mailroom
+echo 'GEMINI_API_KEY=your-key' > ~/.config/mailroom/env && chmod 600 ~/.config/mailroom/env
+
+# 3. Start db, migrations, api and worker
+docker compose up -d --build
+curl localhost:8200/ready        # {"status":"ready"}
+```
+
+The API listens on `127.0.0.1:8200` only. Interactive docs: `http://127.0.0.1:8200/docs`.
+
+```bash
+# upload a letter (pages in order); say synthetic=true for test data
+curl -F synthetic=true -F files=@page1.jpg -F files=@page2.jpg localhost:8200/documents
+curl "localhost:8200/documents?status=needs_review"      # the inbox
+curl localhost:8200/documents/<id>                       # extraction, status, error
+curl localhost:8200/documents/<id>/pages/1 -o page1.jpg  # the stored image
+curl -X POST localhost:8200/documents/<id>/retry         # re-queue a failed document
+```
+
+**Free-tier keys and real letters.** A free-tier Gemini key may use your inputs for training. The default setting `MAILROOM_PROVIDER_ALLOWS_REAL_LETTERS=false` therefore makes the worker refuse any upload not marked `synthetic=true`. Set it to `true` only with a key whose terms exclude training on your data.
+
+## Develop
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pre-commit install
+docker compose up -d db          # tests need Postgres (host port 5433); they create a throwaway `mailroom_test` database
+pytest                           # ~90 tests; DB tests skip if Postgres is unreachable
+ruff check .
+```
+
+Layout: `src/mailroom/` (API, models, pipeline, worker tasks, extraction), `migrations/` (Alembic, includes the queue schema), `tests/`, `spike/` (the M0 experiment: synthetic letters, generator, scorer), `docs/`.
+
+## What the M0 experiment showed (and does not show)
+
+Feasibility test with **synthetic** German letters rendered as fake phone photos, model `gemini-3.5-flash-lite` (the cheapest Gemini), temperature 0, forced JSON schema.
+
+| Set | Letters | Doc type | Fields | Expected deadlines found | Wrong or invented deadlines |
+|---|---|---|---|---|---|
+| Development (schema tuned on these) | 12 | 12/12 | 67/67 | 13 of 13 | 0 |
+| Hold-out (written after freezing schema and prompt) | 11 | 11/11 | 52/52 | 10 of 10 | **1** |
+
+- The one error: a letter saying the balance "wird am 05.06.2025 abgebucht" (will be debited) was returned as a payment deadline. Nothing is required of the reader on that date. Logged in decision 007; to be handled in code and a later prompt version.
+- An earlier run exposed a systematic mistake with credit balances (the model dropped the minus sign). The fix was a schema change, not a prompt tweak: unsigned amount plus a direction field, with code deriving the sign (decision 006).
+- **These numbers are an optimistic upper bound.** The letters were written by the same people who wrote the schema, are clean, and number 23. Real letters will be harder, and no real letter has been evaluated yet. Do not read this as an accuracy figure.
+
+## Limitations (read this first)
+
+- **Not safe to rely on for deadlines.** There is no deadline engine, no reminders and no human confirmation step yet. Extraction can be wrong; the stored quotes exist so a person can check.
+- **No authentication.** The API is bound to localhost. Do not expose it to a network as it is.
+- **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
+- **One provider** (Gemini). Others are designed for, not built.
+- **Files are stored unencrypted** on the host's disk. Encryption at rest and backups are planned for a later milestone.
+- A worker that crashes mid-job leaves its document in `processing`; recovery is planned (M5).
+- Letters are sent to a third-party LLM API. Read your provider's data-use terms before uploading anything real.
+
+## Roadmap
+
+M3 review and confirm flow, deadline engine, reminders · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
