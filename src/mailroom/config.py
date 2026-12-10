@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     db_password: SecretStr = SecretStr("")   # SecretStr: printing or logging the settings shows ********
 
     @property
+    def psycopg_dsn(self) -> str:
+        """Plain libpq URL for Procrastinate's own psycopg connection pool (no SQLAlchemy driver suffix)."""
+        return (f"postgresql://{self.db_user}:{self.db_password.get_secret_value()}"
+                f"@{self.db_host}:{self.db_port}/{self.db_name}")
+
+    @property
     def database_url(self) -> str:
         """SQLAlchemy URL using the psycopg 3 driver."""
         return (f"postgresql+psycopg://{self.db_user}:{self.db_password.get_secret_value()}"
