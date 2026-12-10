@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +42,9 @@ class Document(Base):
         Enum(DocumentStatus, native_enum=False, length=20, create_constraint=True, name="status",
              values_callable=lambda e: [m.value for m in e]),
         nullable=False, default=DocumentStatus.UPLOADED, server_default=DocumentStatus.UPLOADED.value, index=True)
+    # Safety rule: a letter is treated as REAL unless the uploader says it is synthetic. Real letters are only sent to
+    # a provider that is configured as cleared for them (never a free-tier key that may train on inputs).
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     doc_type: Mapped[str | None] = mapped_column(String(50), index=True)   # filled after extraction (and correctable)
 
     # The validated Extraction exactly as the model returned it. Corrections by the human go elsewhere later,

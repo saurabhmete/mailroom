@@ -52,6 +52,9 @@ services:
 
   worker:
     <<: *app
+    env_file:                     # only the worker talks to the LLM provider, so only it gets the key
+      - path: ${HOME}/.config/mailroom/env
+        required: false
     command: ["procrastinate", "--app=mailroom.queue.app", "worker"]
     depends_on:
       migrate: {condition: service_completed_successfully}

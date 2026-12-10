@@ -13,6 +13,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "procrastinate>=3",
     "python-multipart>=0.0.9",   # FastAPI needs it to parse file uploads
+    "google-genai>=1",           # Gemini adapter (imported only inside the adapter)
     "pillow>=10",                # validate and downscale uploaded images
 ]
 
@@ -41,3 +42,4 @@ ignore = ["E731"]                      # lambda assignment: fine in tests
 "spike/*" = ["E501", "E402", "E741"]    # M0 experiment code: long German sample text, sys.path tricks
 "tests/*" = ["E501", "E402", "E702", "E741"]
 "migrations/env.py" = ["E402"]       # imports must follow the Alembic config block
+"src/mailroom/extraction/schema.py" = ["E501"]   # field descriptions are prompt text sent to the model

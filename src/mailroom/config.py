@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005
 
+    # LLM provider (decision 004). The key itself is NOT a setting: only the NAME of the env var that holds it.
+    provider: str = "gemini"
+    provider_model: str = "gemini-3.5-flash-lite"
+    provider_api_key_env: str = "GEMINI_API_KEY"
+    provider_allows_real_letters: bool = False    # True only for a key whose terms exclude training on your data
+    provider_force_ipv4: bool = False
+
     db_host: str = "127.0.0.1"
     db_port: int = 5433           # host-side Compose port; inside Compose use MAILROOM_DB_HOST=db, MAILROOM_DB_PORT=5432
     db_name: str = "mailroom"

@@ -1,4 +1,5 @@
-"""Provider layer (decision 004). The rest of the code only knows `Provider.extract`.
+"""SUPERSEDED by mailroom.extraction.gemini (bytes in, typed errors, no internal retry loop). Kept so the M0 batch scripts still run.
+Provider layer (decision 004). The rest of the code only knows `Provider.extract`.
 Vendor SDKs are imported inside adapters only."""
 import io
 import os

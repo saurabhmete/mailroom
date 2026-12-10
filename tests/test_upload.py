@@ -127,3 +127,8 @@ def test_enqueue_failure_leaves_no_document(client, session, monkeypatch):
     with pytest.raises(RuntimeError):
         client.post("/documents", files=files(image_bytes()))
     assert count(session, "documents") == 0
+
+
+def test_synthetic_flag_defaults_to_false_and_can_be_set(client):
+    assert client.post("/documents", files=files(image_bytes())).json()["is_synthetic"] is False
+    assert client.post("/documents", files=files(image_bytes()), data={"synthetic": "true"}).json()["is_synthetic"] is True
