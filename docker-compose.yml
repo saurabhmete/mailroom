@@ -1,0 +1,22 @@
+# Local/Pi stack. M1 step 2: database only; api and worker services are added next.
+# Secrets come from .env (gitignored), never from this file.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mailroom
+      POSTGRES_USER: mailroom
+      POSTGRES_PASSWORD: ${MAILROOM_DB_PASSWORD:?set MAILROOM_DB_PASSWORD in .env}
+    volumes:
+      - mailroom_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"   # host-only, for running alembic/tests from the venv; 5432 may be used by other projects
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mailroom -d mailroom"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mailroom_pgdata:
