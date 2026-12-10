@@ -7,7 +7,6 @@ skipped unless --force, so a run interrupted by rate limits simply continues whe
 Only spike/letters/ (synthetic) is read; the provider config also refuses anything else."""
 import json
 import sys
-import time
 from dataclasses import asdict
 
 from letters_io import LETTERS_DIR, page_paths

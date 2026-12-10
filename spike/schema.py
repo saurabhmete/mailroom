@@ -11,7 +11,7 @@ Design choices (see docs/decisions.md when settled):
      provider supports (no unions of types, no $ref tricks beyond simple nested models).
 The field descriptions are sent to the model as part of the schema, so they act as prompt text.
 """
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -22,21 +22,21 @@ ISO_DATE = r"^\d{4}-\d{2}-\d{2}$"
 
 
 class SourcedStr(BaseModel):
-    value: Optional[str] = Field(None, description="Exactly as printed. null if the letter does not say.")
-    quote: Optional[str] = Field(None, description="Short verbatim snippet of the letter containing the value.")
-    page: Optional[int] = Field(None, ge=1, description="1-based page number where the quote appears.")
+    value: str | None = Field(None, description="Exactly as printed. null if the letter does not say.")
+    quote: str | None = Field(None, description="Short verbatim snippet of the letter containing the value.")
+    page: int | None = Field(None, ge=1, description="1-based page number where the quote appears.")
 
 
 class SourcedNum(BaseModel):
-    value: Optional[float] = Field(None, description="Number only (EUR amounts as 1234.56, percentages as 2.29). null if not stated.")
-    quote: Optional[str] = Field(None, description="Short verbatim snippet of the letter containing the value.")
-    page: Optional[int] = Field(None, ge=1, description="1-based page number where the quote appears.")
+    value: float | None = Field(None, description="Number only (EUR amounts as 1234.56, percentages as 2.29). null if not stated.")
+    quote: str | None = Field(None, description="Short verbatim snippet of the letter containing the value.")
+    page: int | None = Field(None, ge=1, description="1-based page number where the quote appears.")
 
 
 class SourcedDate(BaseModel):
-    value: Optional[str] = Field(None, pattern=ISO_DATE, description="ISO date YYYY-MM-DD. null if the letter gives no explicit date.")
-    quote: Optional[str] = Field(None, description="Short verbatim snippet of the letter containing the date.")
-    page: Optional[int] = Field(None, ge=1, description="1-based page number where the quote appears.")
+    value: str | None = Field(None, pattern=ISO_DATE, description="ISO date YYYY-MM-DD. null if the letter gives no explicit date.")
+    quote: str | None = Field(None, description="Short verbatim snippet of the letter containing the date.")
+    page: int | None = Field(None, ge=1, description="1-based page number where the quote appears.")
 
 
 class Deadline(BaseModel):
@@ -55,11 +55,11 @@ class UtilityFacts(BaseModel):
     total_costs_eur: SourcedNum
     prepayments_eur: SourcedNum
     balance_eur: SourcedNum = Field(description="The final balance amount exactly as printed, always positive (never a minus sign).")
-    balance_direction: Optional[Literal["owed", "credit"]] = Field(None, description=(
+    balance_direction: Literal["owed", "credit"] | None = Field(None, description=(
         "'owed' if the tenant must pay this amount (Nachzahlung, Restbetrag zu Ihren Lasten); "
         "'credit' if the tenant gets money back (Guthaben, Erstattung zu Ihren Gunsten)."))
 
-    def signed_balance(self) -> Optional[float]:
+    def signed_balance(self) -> float | None:
         """Code, not the model, decides the sign: positive = tenant owes, negative = credit."""
         if self.balance_eur.value is None or self.balance_direction is None:
             return None
@@ -74,8 +74,8 @@ class HealthFacts(BaseModel):
 
 
 class TaxFacts(BaseModel):
-    tax_year: Optional[int] = None
-    outcome: Optional[Literal["refund", "payment", "zero"]] = None
+    tax_year: int | None = None
+    outcome: Literal["refund", "payment", "zero"] | None = None
     amount_eur: SourcedNum = Field(description="Always positive; 'outcome' says whether it is a refund or a payment.")
 
 
@@ -86,6 +86,6 @@ class Extraction(BaseModel):
     letter_date: SourcedDate
     summary_en: str = Field(description="2-3 sentence plain-English summary of what the letter says and asks.")
     deadlines: list[Deadline] = Field(description="Empty list if the letter states no deadline.")
-    utility: Optional[UtilityFacts] = Field(None, description="Only for doc_type utility_statement.")
-    health: Optional[HealthFacts] = Field(None, description="Only for doc_type health_insurance_premium_change.")
-    tax: Optional[TaxFacts] = Field(None, description="Only for doc_type tax_notice.")
+    utility: UtilityFacts | None = Field(None, description="Only for doc_type utility_statement.")
+    health: HealthFacts | None = Field(None, description="Only for doc_type health_insurance_premium_change.")
+    tax: TaxFacts | None = Field(None, description="Only for doc_type tax_notice.")

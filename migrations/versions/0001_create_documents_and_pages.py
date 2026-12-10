@@ -1,7 +1,7 @@
 """create documents and pages
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-12-10 19:12:25.211623
 
 """

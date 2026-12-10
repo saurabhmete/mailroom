@@ -10,10 +10,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
-
-from letters_spec import LETTERS, RECIPIENT
 from holdout_spec import HOLDOUT
+from letters_spec import LETTERS, RECIPIENT
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).parent
 OUT = HERE / "letters"

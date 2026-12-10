@@ -4,12 +4,11 @@ import io
 import os
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 from PIL import Image
-
 from prompt import SYSTEM_PROMPT, USER_PROMPT
 from schema import Extraction
 

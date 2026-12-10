@@ -2,10 +2,17 @@
 so every error type gets a test with a planted mistake."""
 import copy
 
-import pytest
-
-from score import (compare_deadlines, compare_field, deadline_page_errors, norm_rate, parse_de_number,
-                   quote_issues, quote_supports, score_letter, summarize)
+from score import (
+    compare_deadlines,
+    compare_field,
+    deadline_page_errors,
+    norm_rate,
+    parse_de_number,
+    quote_issues,
+    quote_supports,
+    score_letter,
+    summarize,
+)
 
 # --- a correct extraction for letter L06 (tax, payment, one deadline) --------------------------------
 L06_EXPECTED = {

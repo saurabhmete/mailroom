@@ -7,7 +7,7 @@ printed minus signs, decoy numbers and dates, "Zustimmungsfiktion" (silence = co
 and stronger phone-photo degradation (`harsh=True`).
 Same conventions as letters_spec.py. Each dict may carry `style`: {"sender_left": bool, "font": int, "harsh": bool}.
 """
-from letters_spec import row, RECIPIENT  # noqa: F401  (RECIPIENT re-exported for the renderer)
+from letters_spec import RECIPIENT, row  # noqa: F401  (RECIPIENT re-exported for the renderer)
 
 
 def pagebreak():

@@ -1,0 +1,20 @@
+# Runs on every `git commit`. Install once with: pre-commit install
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1500]       # photos of letters must never sneak in; synthetic letters are the allowed exception (see exclude)
+        exclude: ^spike/(letters|results)/
+      - id: detect-private-key
+      - id: end-of-file-fixer
+        exclude: ^(spike/results|spike/letters|migrations/sql)/
+      - id: trailing-whitespace
+        exclude: ^(spike/results|spike/letters|migrations/sql)/
+      - id: check-yaml
+      - id: check-merge-conflict
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     db_host: str = "127.0.0.1"
-    db_port: int = 5433           # host-side port of the Compose db; inside Compose set MAILROOM_DB_HOST=db, MAILROOM_DB_PORT=5432
+    db_port: int = 5433           # host-side Compose port; inside Compose use MAILROOM_DB_HOST=db, MAILROOM_DB_PORT=5432
     db_name: str = "mailroom"
     db_user: str = "mailroom"
     db_password: SecretStr = SecretStr("")   # SecretStr: printing or logging the settings shows ********

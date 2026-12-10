@@ -1,7 +1,6 @@
 """Run one synthetic letter through the Gemini provider and print the result.
 Usage: set -a; . ~/.config/mailroom/env; set +a; python run_one.py L06_steuerbescheid_nachzahlung"""
 import sys
-from pathlib import Path
 
 from letters_io import page_paths
 from providers import GEMINI_CHEAPEST, GeminiProvider

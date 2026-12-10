@@ -121,7 +121,7 @@ def quote_supports(value, quote: str | None) -> bool:
         return False
     if isinstance(value, bool):
         return True
-    if isinstance(value, (int, float)):
+    if isinstance(value, int | float):
         return any(f in quote for f in amount_forms(float(value)))
     if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         try:
