@@ -68,6 +68,7 @@ def world(session, tmp_path, alice):
 # every endpoint that addresses one object of someone else, with the verb and a body where one is required
 OBJECT_CASES = [
     ("get", "/documents/{document_id}", None),
+    ("delete", "/documents/{document_id}", None),
     ("get", "/documents/{document_id}/pages/{page_number}", None),
     ("put", "/documents/{document_id}/review", EXTRACTION),
     ("post", "/documents/{document_id}/confirm", None),
@@ -186,6 +187,6 @@ def test_every_endpoint_is_covered_by_an_isolation_case(alice):
     covered = {(m, re.sub(r"\{failed_id\}", "{document_id}", t)) for m, t, _ in OBJECT_CASES}
     for path, operations in alice.app.openapi()["paths"].items():
         for method in operations:
-            if (method, path) in UNOWNED:
+            if (method, path) in UNOWNED or path.startswith("/admin/"):      # admin endpoints: see test_admin.py
                 continue
             assert (method, path) in covered, f"{method.upper()} {path} has no isolation test: add it to OBJECT_CASES"

@@ -1,5 +1,6 @@
 """Accounts and sessions. Functions take a session and flush; the caller (route or CLI) commits."""
 import re
+import secrets
 import uuid
 from datetime import datetime, timedelta
 
@@ -97,3 +98,17 @@ def end_session(session: Session, token: str | None) -> None:
 
 def revoke_sessions(session: Session, user_id: uuid.UUID) -> None:
     session.execute(delete(UserSession).where(UserSession.user_id == user_id))
+
+
+def generate_temporary_password() -> str:
+    """A random password for an admin to hand over. It is only ever shown once and must be changed at first login."""
+    return secrets.token_urlsafe(15)       # 20 characters, about 120 bits
+
+
+def ensure_another_active_admin(session: Session, user: User) -> None:
+    """Refuse to remove the last way to administer the system. The admin rows are locked while counting, so two admins
+    demoting each other at the same moment cannot both succeed."""
+    others = session.scalars(select(User.id).where(User.role == UserRole.ADMIN, User.is_active.is_(True), User.id != user.id)
+                             .with_for_update()).all()
+    if not others:
+        raise AccountError("this is the last active administrator; make someone else an administrator first")

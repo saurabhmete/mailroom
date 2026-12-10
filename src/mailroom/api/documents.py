@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from mailroom.api.deadlines import DeadlineOut
@@ -17,7 +17,7 @@ from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
 from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
-from mailroom.models import Document, DocumentStatus, Page, User
+from mailroom.models import Deadline, Document, DocumentStatus, Notification, Page, User
 from mailroom.ownership import get_owned_document, owned_documents
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
@@ -277,3 +277,16 @@ def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(
     doc.transition_to(DocumentStatus.NEEDS_REVIEW)
     session.commit()
     return detail(doc)
+
+
+@router.delete("/{document_id}", status_code=204)
+def delete_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)],
+                    user: Annotated[User, Depends(active_user)], settings: Annotated[Settings, Depends(get_settings)]) -> None:
+    """Remove a letter completely: rows, deadlines, reminders, the notifications about its deadlines, and the image files.
+    No undo. The database goes first; if the file removal were to fail, a stray folder is better than a lost record."""
+    doc = get_owned_document(session, user, document_id, lock=True)
+    deadline_ids = select(Deadline.id).where(Deadline.document_id == doc.id)
+    session.execute(delete(Notification).where(Notification.deadline_id.in_(deadline_ids)))   # their text would otherwise stay
+    session.delete(doc)                                  # pages, deadlines and reminders follow by cascade
+    session.commit()
+    Storage(settings.storage_root).remove_document(document_id)

@@ -4,7 +4,7 @@ A self-hosted backend that turns **photos of letters** into structured records: 
 
 It is a learning project in backend engineering (Python, FastAPI, Postgres, background jobs) and a portfolio piece, not a product or a service.
 
-> **Status: early, API only.** Done: M0 (feasibility), M1 (skeleton), M2 (upload, extraction, read API), M3 (review and confirm, deadline engine, reminders). There is no web portal yet: reminders are delivered as in-app notifications through the API, which a portal will display. See [Limitations](#limitations-read-this-first).
+> **Status: early, API only.** Done: M0 (feasibility), M1 (skeleton), M2 (upload, extraction, read API), M3 (review and confirm, deadline engine, reminders), accounts with admin-managed users and per-user data isolation. There is no web portal yet: reminders are delivered as in-app notifications through the API, which a portal will display. See [Limitations](#limitations-read-this-first).
 
 ## How it works
 
@@ -29,6 +29,7 @@ Principles (details in [`docs/idea.md`](docs/idea.md) and [`docs/decisions.md`](
 - **Vision first, no OCR.** Pages go to a vision model directly; OCR is only a fallback if accuracy demands it.
 - **Humans confirm.** A document stays `needs_review` until a person confirms it. The model's answer is never edited; the human-approved version is stored separately. Deadlines and reminders are derived only from the confirmed version.
 - **Real letters are opt-in.** Every upload is treated as real unless sent with `synthetic=true`, and real letters are only sent to a provider explicitly configured as cleared for them (decision 010).
+- **Accounts, isolation.** Admins create accounts and temporary passwords; everyone has their own letters, and not even admins can read each other's (decision 013).
 - **Providers are pluggable.** One small interface; only a Gemini adapter exists so far.
 
 ## Run it
@@ -50,6 +51,21 @@ curl localhost:8200/ready        # {"status":"ready"}
 ```
 
 The API listens on `127.0.0.1:8200` only. Interactive docs: `http://127.0.0.1:8200/docs`.
+
+Create the first administrator on the server (it asks for the password; the first account also takes ownership of any letters uploaded before accounts existed):
+
+```bash
+docker compose exec api python -m mailroom create-admin <username>
+# forgotten password: docker compose exec api python -m mailroom reset-password <username>
+```
+
+Everything except `/health` and `/ready` needs a login. With curl, keep the session cookie in a file:
+
+```bash
+curl -c jar -H 'content-type: application/json' -d '{"username":"you","password":"..."}' localhost:8200/auth/login
+curl -b jar localhost:8200/documents          # use -b jar on every call below
+```
+An admin adds people with `POST /admin/users` (returns a one-time temporary password; the person must choose their own at first login), and manages them with `PATCH /admin/users/<id>`, `POST /admin/users/<id>/reset-password` and `DELETE /admin/users/<id>?confirm=<username>` (deletes the account and all its data). `GET /admin/audit` lists logins and account changes. A letter owner can remove a letter completely with `DELETE /documents/<id>`.
 
 ```bash
 # upload a letter (pages in order); say synthetic=true for test data
@@ -100,7 +116,7 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 - **Not safe to rely on for deadlines yet.** Extraction can be wrong; a human must check each letter against its quotes before confirming. The one known model error (a direct-debit date reported as a deadline) is caught by a keyword rule that can itself be wrong, which is why such deadlines are flagged and can be armed manually. Reminders have only been tested with synthetic letters and a log-only notifier.
 - **Notifications exist only inside the portal.** There is no push, email or phone notification (decision 012), so a reminder is only seen when someone opens the portal. `/ready` reports reminders that are due but undelivered (for example because the worker is down).
-- **No authentication.** The API is bound to localhost. Do not expose it to a network as it is.
+- **Login is basic.** Accounts and per-user isolation exist, but there is no brute-force throttling yet, no CSRF `Origin` check, and no HTTPS (set `MAILROOM_COOKIE_SECURE=true` once you serve over TLS). Do not expose it to the internet as it is.
 - **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
 - **One provider** (Gemini). Others are designed for, not built.
 - **Files are stored unencrypted** on the host's disk. Encryption at rest and backups are planned for a later milestone.
@@ -109,4 +125,4 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 
 ## Roadmap
 
-Before real use: hardening (auth, backups, recovery) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
+Before real use: hardening (login throttling, HTTPS, stalled-job recovery, backups) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
