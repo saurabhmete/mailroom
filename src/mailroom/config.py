@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     environment: str = "dev"      # dev | test | prod
     log_level: str = "INFO"
 
+    timezone: str = "Europe/Berlin"               # "today" and reminder times are in this zone (decision 011)
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005

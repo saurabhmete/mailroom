@@ -1,19 +1,22 @@
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from mailroom.api.deadlines import DeadlineOut
+from mailroom.clock import get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
+from mailroom.deadline_service import create_deadlines, remove_open_deadlines
 from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
-from mailroom.models import Document, DocumentStatus, IllegalTransition, Page
+from mailroom.models import Document, DocumentStatus, Page
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
 log = logging.getLogger(__name__)
@@ -67,6 +70,17 @@ class DocumentDetail(DocumentSummary):
     input_tokens: int | None
     output_tokens: int | None
     pages: list[PageInfo]
+    deadlines: list[DeadlineOut]          # created when the document is confirmed; empty before
+
+
+class DroppedOut(BaseModel):
+    date_text: str
+    reason: str
+    quote: str
+
+
+class ConfirmResult(DocumentDetail):
+    dropped_deadlines: list[DroppedOut]   # candidates that could not be turned into a date (e.g. 30 February)
 
 
 class DocumentList(BaseModel):
@@ -93,7 +107,8 @@ def detail(doc: Document) -> DocumentDetail:
         reviewed=doc.reviewed, reviewed_at=doc.reviewed_at, provider=doc.provider, model=doc.model,
         prompt_version=doc.prompt_version, input_tokens=doc.input_tokens, output_tokens=doc.output_tokens,
         pages=[PageInfo(page_number=p.page_number, content_type=p.content_type, byte_size=p.byte_size,
-                        url=f"/documents/{doc.id}/pages/{p.page_number}") for p in doc.pages])
+                        url=f"/documents/{doc.id}/pages/{p.page_number}") for p in doc.pages],
+        deadlines=[DeadlineOut.model_validate(x) for x in doc.deadlines])
 
 
 def read_limited(upload: UploadFile, limit: int) -> bytes:
@@ -230,9 +245,15 @@ def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Ses
     return detail(doc)
 
 
-@router.post("/{document_id}/confirm", response_model=DocumentDetail)
-def confirm_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
-    """'I checked it, it is right.' With no saved edits, the model's answer is approved as it is."""
+@router.post("/{document_id}/confirm", response_model=ConfirmResult)
+def confirm_document(
+    document_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_session)],
+    today: Annotated[date, Depends(get_today)],
+) -> ConfirmResult:
+    """'I checked it, it is right.' With no saved edits, the model's answer is approved as it is.
+    The deadline engine runs on the reviewed data IN THE SAME TRANSACTION as the status change: either the
+    document is confirmed and its deadlines exist, or nothing happened."""
     doc = _locked(session, document_id)
     _require_status(doc, DocumentStatus.NEEDS_REVIEW, action="confirm")
     if doc.reviewed is None:
@@ -241,18 +262,22 @@ def confirm_document(document_id: uuid.UUID, session: Annotated[Session, Depends
         doc.reviewed = doc.extraction
         doc.reviewed_at = datetime.now(UTC)
     try:
-        doc.transition_to(DocumentStatus.CONFIRMED)
-    except IllegalTransition as e:           # cannot happen after the check above; guards future changes to TRANSITIONS
-        raise HTTPException(409, str(e)) from e
+        dropped = create_deadlines(session, doc, today)
+    except ValidationError as e:
+        session.rollback()
+        raise HTTPException(409, "the reviewed data no longer matches the schema; save a valid review first") from e
+    doc.transition_to(DocumentStatus.CONFIRMED)
     session.commit()
-    return detail(doc)
+    return ConfirmResult(**detail(doc).model_dump(), dropped_deadlines=[DroppedOut(**vars(x)) for x in dropped])
 
 
 @router.post("/{document_id}/reopen", response_model=DocumentDetail)
 def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
-    """Take a confirmed document back to review to fix a mistake. The saved review is kept and editable."""
+    """Take a confirmed document back to review to fix a mistake. The saved review is kept and editable.
+    Open deadlines (and with them their reminders) are removed; done and dismissed ones are kept."""
     doc = _locked(session, document_id)
     _require_status(doc, DocumentStatus.CONFIRMED, action="reopen")
+    remove_open_deadlines(session, doc)
     doc.transition_to(DocumentStatus.NEEDS_REVIEW)
     session.commit()
     return detail(doc)

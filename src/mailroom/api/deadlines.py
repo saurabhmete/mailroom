@@ -1,0 +1,106 @@
+import uuid
+from datetime import date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from mailroom.db import get_session
+from mailroom.models import Deadline, DeadlineStatus
+
+router = APIRouter(prefix="/deadlines", tags=["deadlines"])
+
+
+class DeadlineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID
+    kind: str
+    due_date: date
+    description: str
+    quote: str                 # what the letter says, so the date can be checked against its source
+    page: int
+    warnings: list[str]        # why the engine did not arm reminders (empty = nothing suspicious)
+    reminders_armed: bool
+    status: DeadlineStatus
+    created_at: datetime
+    updated_at: datetime
+
+
+class DeadlineList(BaseModel):
+    items: list[DeadlineOut]
+    total: int
+
+
+@router.get("", response_model=DeadlineList)
+def list_deadlines(
+    session: Annotated[Session, Depends(get_session)],
+    status: DeadlineStatus | None = DeadlineStatus.OPEN,
+    due_from: date | None = None,
+    due_to: date | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DeadlineList:
+    """Soonest first. Defaults to open deadlines: the 'what do I have to do' list."""
+    query = select(Deadline)
+    if status is not None:
+        query = query.where(Deadline.status == status)
+    if due_from is not None:
+        query = query.where(Deadline.due_date >= due_from)
+    if due_to is not None:
+        query = query.where(Deadline.due_date <= due_to)
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    rows = session.scalars(query.order_by(Deadline.due_date, Deadline.id).limit(limit).offset(offset)).all()
+    return DeadlineList(items=[DeadlineOut.model_validate(r) for r in rows], total=total)
+
+
+def _locked(session: Session, deadline_id: uuid.UUID) -> Deadline:
+    d = session.get(Deadline, deadline_id, with_for_update=True)
+    if d is None:
+        raise HTTPException(404, "deadline not found")
+    return d
+
+
+@router.get("/{deadline_id}", response_model=DeadlineOut)
+def get_deadline(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+    d = session.get(Deadline, deadline_id)
+    if d is None:
+        raise HTTPException(404, "deadline not found")
+    return d
+
+
+def _move(session: Session, deadline_id: uuid.UUID, target: DeadlineStatus, allowed_from: set[DeadlineStatus]) -> Deadline:
+    d = _locked(session, deadline_id)
+    if d.status not in allowed_from:
+        raise HTTPException(409, f"cannot mark a deadline that is {d.status.value} as {target.value}")
+    d.status = target
+    session.commit()
+    return d
+
+
+@router.post("/{deadline_id}/done", response_model=DeadlineOut)
+def mark_done(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+    return _move(session, deadline_id, DeadlineStatus.DONE, {DeadlineStatus.OPEN})
+
+
+@router.post("/{deadline_id}/dismiss", response_model=DeadlineOut)
+def dismiss(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+    return _move(session, deadline_id, DeadlineStatus.DISMISSED, {DeadlineStatus.OPEN})
+
+
+@router.post("/{deadline_id}/reopen", response_model=DeadlineOut)
+def reopen(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+    return _move(session, deadline_id, DeadlineStatus.OPEN, {DeadlineStatus.DONE, DeadlineStatus.DISMISSED})
+
+
+@router.post("/{deadline_id}/arm-reminders", response_model=DeadlineOut)
+def arm_reminders(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+    """Override the engine: 'I looked at the warning, this one matters, remind me anyway.' Idempotent."""
+    d = _locked(session, deadline_id)
+    if d.status is not DeadlineStatus.OPEN:
+        raise HTTPException(409, f"cannot arm reminders for a deadline that is {d.status.value}")
+    d.reminders_armed = True
+    session.commit()
+    return d

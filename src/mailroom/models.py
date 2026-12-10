@@ -1,14 +1,28 @@
 """Data model (decision 009). Two tables for now: documents and pages. Deadlines/cost records come with M3/M4."""
 import enum
 import uuid
-from datetime import datetime
-from typing import Any
+from datetime import date, datetime
+from typing import Any, get_args
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from mailroom.db import Base
+from mailroom.extraction.schema import DeadlineKind
 
 
 class DocumentStatus(enum.StrEnum):
@@ -66,6 +80,8 @@ class Document(Base):
 
     pages: Mapped[list["Page"]] = relationship(back_populates="document", cascade="all, delete-orphan",
                                                order_by="Page.page_number")
+    deadlines: Mapped[list["Deadline"]] = relationship(back_populates="document", cascade="all, delete-orphan",
+                                                       order_by="Deadline.due_date")
 
     def transition_to(self, new: DocumentStatus) -> None:
         if new not in TRANSITIONS[self.status]:
@@ -90,3 +106,36 @@ class Page(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     document: Mapped[Document] = relationship(back_populates="pages")
+
+
+class DeadlineStatus(enum.StrEnum):
+    OPEN = "open"
+    DONE = "done"            # the user did it
+    DISMISSED = "dismissed"  # the user decided it does not matter (or it was a false candidate)
+
+
+class Deadline(Base):
+    """A date from a CONFIRMED letter that the reader must act by. Created by the deadline engine on confirm."""
+    __tablename__ = "deadlines"
+    __table_args__ = (UniqueConstraint("document_id", "kind", "due_date"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(
+        Enum(*get_args(DeadlineKind), native_enum=False, length=30, create_constraint=True, name="kind"), nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    quote: Mapped[str] = mapped_column(Text, nullable=False)       # verbatim source snippet, shown next to the date
+    page: Mapped[int] = mapped_column(Integer, nullable=False)
+    warnings: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    # May reminders be sent for this deadline? Starts as "engine found no warnings"; the user can override it.
+    reminders_armed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    status: Mapped[DeadlineStatus] = mapped_column(
+        Enum(DeadlineStatus, native_enum=False, length=20, create_constraint=True, name="status",
+             values_callable=lambda e: [m.value for m in e]),
+        nullable=False, default=DeadlineStatus.OPEN, server_default=DeadlineStatus.OPEN.value, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now(), nullable=False)
+
+    document: Mapped[Document] = relationship(back_populates="deadlines")
