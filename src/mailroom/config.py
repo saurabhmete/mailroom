@@ -1,0 +1,32 @@
+"""Settings: every tunable value comes from environment variables (prefix MAILROOM_), never from code.
+Docker Compose, the Pi and the tests each just set different variables. Secrets (API keys) are NOT
+stored here; they stay in files/env vars outside the repo (decision 004)."""
+from functools import lru_cache
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MAILROOM_", env_file=".env", extra="ignore")
+
+    environment: str = "dev"      # dev | test | prod
+    log_level: str = "INFO"
+
+    db_host: str = "127.0.0.1"
+    db_port: int = 5433           # host-side port of the Compose db; inside Compose set MAILROOM_DB_HOST=db, MAILROOM_DB_PORT=5432
+    db_name: str = "mailroom"
+    db_user: str = "mailroom"
+    db_password: SecretStr = SecretStr("")   # SecretStr: printing or logging the settings shows ********
+
+    @property
+    def database_url(self) -> str:
+        """SQLAlchemy URL using the psycopg 3 driver."""
+        return (f"postgresql+psycopg://{self.db_user}:{self.db_password.get_secret_value()}"
+                f"@{self.db_host}:{self.db_port}/{self.db_name}")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Built once per process. FastAPI routes receive it via Depends(get_settings), so tests can swap it."""
+    return Settings()
