@@ -8,6 +8,7 @@ from mailroom.clock import get_now
 from mailroom.db import get_session
 from mailroom.main import create_app
 from mailroom.models import Notification
+from tests.helpers import as_user
 
 NOW = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 
@@ -15,6 +16,7 @@ NOW = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 @pytest.fixture
 def client(session):
     app = create_app()
+    as_user(app, session)
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_now] = lambda: NOW
     return TestClient(app)

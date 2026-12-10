@@ -12,6 +12,7 @@ from mailroom.db import get_session
 from mailroom.main import create_app
 from mailroom.models import DocumentStatus
 from mailroom.storage import Storage
+from tests.helpers import as_user
 from tests.test_pipeline import EXTRACTION, make_doc
 
 TODAY = date(2025, 3, 1)
@@ -21,6 +22,7 @@ NOW = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 @pytest.fixture
 def client(session, tmp_path):
     app = create_app()
+    as_user(app, session)
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_settings] = lambda: Settings(storage_root=tmp_path)
     app.dependency_overrides[get_today] = lambda: TODAY          # the clock is pinned

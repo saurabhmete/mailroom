@@ -21,6 +21,10 @@ class Settings(BaseSettings):
         "response": [5, 1], "submit_document": [5, 1], "other": [5, 1],
     }
     reminder_hour: int = 9
+    # Login sessions (docs/auth-design.md)
+    session_days: int = 30                      # lifetime, renewed while the user keeps using the app
+    cookie_name: str = "mailroom_session"
+    cookie_secure: bool = False                 # set true when served over HTTPS (browsers then only send it over TLS)
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005

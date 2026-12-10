@@ -9,6 +9,7 @@ from sqlalchemy import text
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.main import create_app
+from tests.helpers import as_user
 
 
 def image_bytes(fmt="JPEG", size=(64, 48), color=(200, 200, 200)) -> bytes:
@@ -20,6 +21,7 @@ def image_bytes(fmt="JPEG", size=(64, 48), color=(200, 200, 200)) -> bytes:
 @pytest.fixture
 def client(session, tmp_path):
     app = create_app()
+    as_user(app, session)
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_settings] = lambda: Settings(storage_root=tmp_path, max_upload_bytes=50_000, max_pages=3)
     return TestClient(app)

@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from mailroom.api.deadlines import DeadlineOut
+from mailroom.auth_deps import active_user
 from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
@@ -20,7 +21,7 @@ from mailroom.models import Document, DocumentStatus, Page
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
 log = logging.getLogger(__name__)
-router = APIRouter(prefix="/documents", tags=["documents"])
+router = APIRouter(prefix="/documents", tags=["documents"], dependencies=[Depends(active_user)])
 
 
 class PageOut(BaseModel):

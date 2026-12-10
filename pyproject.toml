@@ -14,6 +14,7 @@ dependencies = [
     "procrastinate>=3",
     "python-multipart>=0.0.9",   # FastAPI needs it to parse file uploads
     "google-genai>=1",           # Gemini adapter (imported only inside the adapter)
+    "argon2-cffi>=23.1",         # password hashing (argon2id)
     "tzdata>=2024.1",            # timezone database for ZoneInfo (the slim Docker image has none)
     "pillow>=10",                # validate and downscale uploaded images
 ]

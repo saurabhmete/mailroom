@@ -7,11 +7,12 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from mailroom.auth_deps import active_user
 from mailroom.clock import get_now
 from mailroom.db import get_session
 from mailroom.models import Notification
 
-router = APIRouter(prefix="/notifications", tags=["notifications"])
+router = APIRouter(prefix="/notifications", tags=["notifications"], dependencies=[Depends(active_user)])
 
 
 class NotificationOut(BaseModel):

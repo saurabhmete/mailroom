@@ -7,13 +7,14 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from mailroom.auth_deps import active_user
 from mailroom.clock import get_now
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.models import Deadline, DeadlineStatus
 from mailroom.reminder_service import schedule_reminders
 
-router = APIRouter(prefix="/deadlines", tags=["deadlines"])
+router = APIRouter(prefix="/deadlines", tags=["deadlines"], dependencies=[Depends(active_user)])
 
 
 class DeadlineOut(BaseModel):

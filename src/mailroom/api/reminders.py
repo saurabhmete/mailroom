@@ -7,10 +7,11 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from mailroom.auth_deps import active_user
 from mailroom.db import get_session
 from mailroom.models import Reminder
 
-router = APIRouter(prefix="/reminders", tags=["reminders"])
+router = APIRouter(prefix="/reminders", tags=["reminders"], dependencies=[Depends(active_user)])
 
 
 class ReminderOut(BaseModel):
