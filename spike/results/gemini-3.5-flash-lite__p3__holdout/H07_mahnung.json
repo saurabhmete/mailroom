@@ -1,0 +1,40 @@
+{
+  "letter_id": "H07_mahnung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "generic",
+    "doc_type_confidence": 0.95,
+    "sender": {
+      "value": "Versandhaus Nordwind GmbH",
+      "quote": "Versandhaus Nordwind GmbH",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-11-28",
+      "quote": "Bremen, 28.11.2025",
+      "page": 1
+    },
+    "summary_en": "This is a payment reminder from Versandhaus Nordwind GmbH regarding an overdue invoice. The recipient is asked to pay a total amount of 194.90 EUR by December 8, 2025, to avoid the claim being handed over to a collection agency.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2025-12-08",
+        "description": "Please transfer the amount by 08.12.2025.",
+        "quote": "Bitte überweisen Sie den Betrag bis zum 08.12.2025.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 2.3946077823638916,
+    "input_tokens": 1368,
+    "output_tokens": 311,
+    "attempts": 1
+  }
+}

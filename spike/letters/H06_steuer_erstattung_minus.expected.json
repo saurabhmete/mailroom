@@ -1,0 +1,13 @@
+{
+  "doc_type": "tax_notice",
+  "letter_date": "2026-02-12",
+  "sender": "Finanzamt",
+  "fields": {
+    "tax.tax_year": 2024,
+    "tax.outcome": "refund",
+    "tax.amount_eur": 1075.5
+  },
+  "deadlines": [
+    "2026-03-16"
+  ]
+}

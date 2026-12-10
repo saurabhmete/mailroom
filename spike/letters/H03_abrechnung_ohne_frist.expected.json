@@ -1,0 +1,21 @@
+{
+  "doc_type": "utility_statement",
+  "letter_date": "2024-11-14",
+  "sender": "Albrecht",
+  "fields": {
+    "utility.period_start": "2023-07-01",
+    "utility.period_end": "2024-06-30",
+    "utility.total_costs_eur": 1804.6,
+    "utility.prepayments_eur": 1920.0,
+    "utility.balance_eur": 115.4,
+    "utility.balance_direction": "credit",
+    "utility.line_item_amounts": [
+      121.6,
+      198.7,
+      244.3,
+      260.0,
+      980.0
+    ]
+  },
+  "deadlines": []
+}

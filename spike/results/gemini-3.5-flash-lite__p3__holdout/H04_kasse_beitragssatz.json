@@ -1,0 +1,56 @@
+{
+  "letter_id": "H04_kasse_beitragssatz",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "health_insurance_premium_change",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Techniker Gesundheit Rhein-Main",
+      "quote": "Techniker Gesundheit Rhein-Main",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-11-20",
+      "quote": "Frankfurt, 20.11.2025",
+      "page": 1
+    },
+    "summary_en": "This letter from Techniker Gesundheit informs the recipient about an increase in their additional health insurance contribution rate, which will change from 1.9% to 2.5% starting January 1, 2026. Due to this increase, the recipient has the right to a special termination of their insurance by January 31, 2026.",
+    "deadlines": [
+      {
+        "kind": "cancellation",
+        "date": "2026-01-31",
+        "description": "Termination notice must be received by us at the latest by 31.01.2026.",
+        "quote": "Wenn Sie davon Gebrauch machen wollen, muss Ihre Kündigung spätestens am 31.01.2026 bei uns eingegangen sein.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": {
+      "old_rate": {
+        "value": "1,9 %",
+        "quote": "Zusatzbeitragssatz bis 31.12.2025 1,9 %",
+        "page": 1
+      },
+      "new_rate": {
+        "value": "2,5 %",
+        "quote": "Zusatzbeitragssatz ab 01.01.2026 2,5 %",
+        "page": 1
+      },
+      "effective_date": {
+        "value": "2026-01-01",
+        "quote": "Zusatzbeitragssatz ab 01.01.2026",
+        "page": 1
+      }
+    },
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.920281171798706,
+    "input_tokens": 1368,
+    "output_tokens": 528,
+    "attempts": 1
+  }
+}

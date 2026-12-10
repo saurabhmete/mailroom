@@ -1,0 +1,48 @@
+{
+  "letter_id": "H06_steuer_erstattung_minus",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "tax_notice",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Finanzamt Leipzig II",
+      "quote": "Finanzamt Leipzig II",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2026-02-12",
+      "quote": "Leipzig, 12.02.2026",
+      "page": 1
+    },
+    "summary_en": "This is a tax assessment notice for the year 2024 issued by Finanzamt Leipzig II. It states a refund amount of 1075.50 EUR to be transferred to your account. You have until March 16, 2026, to file an objection.",
+    "deadlines": [
+      {
+        "kind": "objection",
+        "date": "2026-03-16",
+        "description": "File an objection against the tax assessment notice.",
+        "quote": "Einspruch können Sie bis zum 16.03.2026 einlegen.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": {
+      "tax_year": 2024,
+      "outcome": "refund",
+      "amount_eur": {
+        "value": 1075.5,
+        "quote": "-1.075,50 €",
+        "page": 1
+      }
+    }
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 2.013629913330078,
+    "input_tokens": 1368,
+    "output_tokens": 376,
+    "attempts": 1
+  }
+}

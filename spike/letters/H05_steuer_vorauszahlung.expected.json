@@ -1,0 +1,16 @@
+{
+  "doc_type": "tax_notice",
+  "letter_date": "2025-09-03",
+  "sender": "Finanzamt",
+  "fields": {
+    "tax.tax_year": 2024,
+    "tax.outcome": "payment",
+    "tax.amount_eur": 842.15
+  },
+  "deadlines": [
+    "2025-10-06"
+  ],
+  "deadline_pages": {
+    "2025-10-06": 1
+  }
+}

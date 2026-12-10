@@ -1,0 +1,40 @@
+{
+  "letter_id": "H09_amt_nachreichen",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "generic",
+    "doc_type_confidence": 0.95,
+    "sender": {
+      "value": "Landratsamt Bodenseekreis Wohngeldstelle",
+      "quote": "Landratsamt Bodenseekreis\nWohngeldstelle",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2026-01-20",
+      "quote": "Friedrichshafen, 20.01.2026",
+      "page": 1
+    },
+    "summary_en": "The Landratsamt Bodenseekreis is requesting missing documents, specifically income proofs for the last three months and a copy of the lease agreement, to process a housing benefit application. The recipient must submit these documents by February 3, 2026, otherwise the application may be rejected.",
+    "deadlines": [
+      {
+        "kind": "submit_document",
+        "date": "2026-02-03",
+        "description": "Submit missing documents for the housing benefit application.",
+        "quote": "Bitte reichen Sie die Unterlagen bis zum 03.02.2026 bei uns ein.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 6.360904216766357,
+    "input_tokens": 1368,
+    "output_tokens": 322,
+    "attempts": 1
+  }
+}

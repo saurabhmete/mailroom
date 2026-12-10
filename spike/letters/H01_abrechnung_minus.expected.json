@@ -1,0 +1,24 @@
+{
+  "doc_type": "utility_statement",
+  "letter_date": "2025-04-08",
+  "sender": "Kranz",
+  "fields": {
+    "utility.period_start": "2024-01-01",
+    "utility.period_end": "2024-12-31",
+    "utility.total_costs_eur": 2293.95,
+    "utility.prepayments_eur": 2400.0,
+    "utility.balance_eur": 106.05,
+    "utility.balance_direction": "credit",
+    "utility.line_item_amounts": [
+      96.4,
+      134.75,
+      172.8,
+      287.25,
+      398.6,
+      1204.15
+    ]
+  },
+  "deadlines": [
+    "2026-04-07"
+  ]
+}

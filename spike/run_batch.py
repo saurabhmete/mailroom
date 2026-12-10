@@ -1,6 +1,7 @@
 """Run every synthetic letter through a provider and save one JSON result per letter. Resumable.
 
-Usage: set -a; . ~/.config/mailroom/env; set +a; python run_batch.py [--force]
+Usage: set -a; . ~/.config/mailroom/env; set +a; python run_batch.py [--holdout] [--force]
+--holdout runs the H* hold-out letters (results/<model>__<version>__holdout); default runs the L* letters.
 Results: results/<model>__<prompt_version>/<letter_id>.json  ({extraction, meta, ...}). Existing results are
 skipped unless --force, so a run interrupted by rate limits simply continues where it stopped.
 Only spike/letters/ (synthetic) is read; the provider config also refuses anything else."""
@@ -19,9 +20,10 @@ RESULTS = LETTERS_DIR.parent / "results"
 def main(argv: list[str]) -> int:
     force = "--force" in argv
     cfg = GEMINI_CHEAPEST
-    out = RESULTS / f"{cfg.model}__{PROMPT_VERSION}"
+    holdout = "--holdout" in argv
+    out = RESULTS / f"{cfg.model}__{PROMPT_VERSION}{'__holdout' if holdout else ''}"
     out.mkdir(parents=True, exist_ok=True)
-    ids = sorted(p.name.removesuffix(".expected.json") for p in LETTERS_DIR.glob("*.expected.json"))
+    ids = sorted(p.name.removesuffix(".expected.json") for p in LETTERS_DIR.glob("*.expected.json") if p.name.startswith("H") == holdout)
     provider = GeminiProvider(cfg)
     failed = []
     for lid in ids:

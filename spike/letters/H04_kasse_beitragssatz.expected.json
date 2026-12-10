@@ -1,0 +1,13 @@
+{
+  "doc_type": "health_insurance_premium_change",
+  "letter_date": "2025-11-20",
+  "sender": "Techniker",
+  "fields": {
+    "health.old_rate": "1,9 %",
+    "health.new_rate": "2,5 %",
+    "health.effective_date": "2026-01-01"
+  },
+  "deadlines": [
+    "2026-01-31"
+  ]
+}

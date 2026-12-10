@@ -1,0 +1,40 @@
+{
+  "letter_id": "H08_kfz_verlaengerung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "generic",
+    "doc_type_confidence": 0.85,
+    "sender": {
+      "value": "Rheinland Direkt Versicherung",
+      "quote": "Rheinland Direkt Versicherung",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-10-02",
+      "quote": "Köln, 02.10.2025",
+      "page": 1
+    },
+    "summary_en": "This letter from Rheinland Direkt Versicherung informs the customer that their car insurance premium for 2026 will increase to 412,60 EUR. Due to this price increase, the customer has the right to cancel the contract extraordinarily by 30.11.2025.",
+    "deadlines": [
+      {
+        "kind": "cancellation",
+        "date": "2025-11-30",
+        "description": "The extraordinary cancellation must be received by the insurer by this date.",
+        "quote": "Ihre Kündigung muss uns bis zum 30.11.2025 zugehen.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.4177052974700928,
+    "input_tokens": 1368,
+    "output_tokens": 311,
+    "attempts": 2
+  }
+}

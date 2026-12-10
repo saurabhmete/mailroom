@@ -262,7 +262,9 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     results_dir = Path(argv[1])
-    expected_ids = sorted(p.name.removesuffix(".expected.json") for p in LETTERS_DIR.glob("*.expected.json"))
+    holdout = results_dir.name.endswith("__holdout")   # hold-out runs only cover the H* letters, the others only L*
+    expected_ids = sorted(p.name.removesuffix(".expected.json") for p in LETTERS_DIR.glob("*.expected.json")
+                          if p.name.startswith("H") == holdout)
     scores, missing = [], []
     for lid in expected_ids:
         f = results_dir / f"{lid}.json"

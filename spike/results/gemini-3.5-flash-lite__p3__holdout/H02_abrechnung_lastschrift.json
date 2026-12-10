@@ -1,0 +1,81 @@
+{
+  "letter_id": "H02_abrechnung_lastschrift",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "utility_statement",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Stadtwerke Elbtal Wohnen",
+      "quote": "Stadtwerke Elbtal Wohnen",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-05-19",
+      "quote": "Dresden, 19.05.2025",
+      "page": 1
+    },
+    "summary_en": "This utility statement from Stadtwerke Elbtal Wohnen for the year 2024 shows total costs of 2,517.00 EUR and a balance owed of 237.00 EUR. The balance will be debited from your account on June 5, 2025, and your monthly prepayment will change starting July 1, 2025.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2025-06-05",
+        "description": "Der Nachzahlungsbetrag wird am 05.06.2025 von Ihrem Konto abgebucht.",
+        "quote": "Der Nachzahlungsbetrag wird am 05.06.2025 von Ihrem Konto abgebucht",
+        "page": 1
+      },
+      {
+        "kind": "objection",
+        "date": "2026-05-18",
+        "description": "Falls Sie der Abrechnung widersprechen möchten, muss uns Ihr Widerspruch bis zum 18.05.2026 vorliegen.",
+        "quote": "Falls Sie der Abrechnung widersprechen möchten, muss uns Ihr Widerspruch bis zum 18.05.2026 vorliegen.",
+        "page": 1
+      }
+    ],
+    "utility": {
+      "period_start": {
+        "value": "2024-01-01",
+        "quote": "01.01.2024",
+        "page": 1
+      },
+      "period_end": {
+        "value": "2024-12-31",
+        "quote": "31.12.2024",
+        "page": 1
+      },
+      "total_costs_eur": {
+        "value": 2517.0,
+        "quote": "2.517,00 €",
+        "page": 1
+      },
+      "prepayments_eur": {
+        "value": 2280.0,
+        "quote": "2.280,00 €",
+        "page": 1
+      },
+      "balance_eur": {
+        "value": 237.0,
+        "quote": "237,00 €",
+        "page": 1
+      },
+      "balance_direction": "owed",
+      "line_item_amounts": [
+        1488.9,
+        301.2,
+        266.4,
+        142.0,
+        318.5
+      ]
+    },
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.437108278274536,
+    "input_tokens": 1368,
+    "output_tokens": 785,
+    "attempts": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "doc_type": "generic",
+  "letter_date": "2025-12-16",
+  "sender": "Brandt",
+  "fields": {},
+  "deadlines": [
+    "2026-01-09"
+  ],
+  "deadline_pages": {
+    "2026-01-09": 2
+  }
+}

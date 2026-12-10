@@ -1,0 +1,23 @@
+{
+  "doc_type": "utility_statement",
+  "letter_date": "2025-05-19",
+  "sender": "Elbtal",
+  "fields": {
+    "utility.period_start": "2024-01-01",
+    "utility.period_end": "2024-12-31",
+    "utility.total_costs_eur": 2517.0,
+    "utility.prepayments_eur": 2280.0,
+    "utility.balance_eur": 237.0,
+    "utility.balance_direction": "owed",
+    "utility.line_item_amounts": [
+      142.0,
+      266.4,
+      301.2,
+      318.5,
+      1488.9
+    ]
+  },
+  "deadlines": [
+    "2026-05-18"
+  ]
+}

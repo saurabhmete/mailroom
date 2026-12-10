@@ -1,0 +1,40 @@
+{
+  "letter_id": "H11_vermieter_2seiten",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "generic",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Rechtsanwälte Brandt & Partner",
+      "quote": "Rechtsanwälte Brandt & Partner",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-12-16",
+      "quote": "Karlsruhe, 16.12.2025",
+      "page": 1
+    },
+    "summary_en": "Lawyers representing the landlord write to report several defects discovered during an inspection of the apartment on December 3, 2025. The tenant is asked to respond in writing by January 9, 2026, stating whether they caused the damage and when it will be fixed.",
+    "deadlines": [
+      {
+        "kind": "response",
+        "date": "2026-01-09",
+        "description": "Respond in writing whether you caused the damage and when it will be fixed.",
+        "quote": "Wir fordern Sie auf, uns bis zum 09.01.2026 schriftlich mitzuteilen, ob Sie die Schäden selbst verursacht haben und bis wann Sie diese beseitigen werden.",
+        "page": 2
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 13.578782081604004,
+    "input_tokens": 2477,
+    "output_tokens": 337,
+    "attempts": 1
+  }
+}
