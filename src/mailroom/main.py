@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 from mailroom import __version__
-from mailroom.api import admin, auth, deadlines, documents, health, notifications, reminders
+from mailroom.api import admin, auth, deadlines, documents, health, meta, notifications, reminders
 from mailroom.config import Settings, get_settings
 from mailroom.frontend import mount_frontend
 from mailroom.web_security import BodyLimitMiddleware, OriginCheckMiddleware, SecurityHeadersMiddleware
@@ -19,6 +19,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.cookie_secure)
     app.include_router(health.router)      # open: the container healthcheck needs it
     app.include_router(auth.router)
+    app.include_router(meta.router)
     app.include_router(admin.router)
     app.include_router(documents.router)
     app.include_router(deadlines.router)

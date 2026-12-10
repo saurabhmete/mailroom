@@ -1,7 +1,8 @@
 import logging
 import uuid
 from datetime import UTC, date, datetime
-from typing import Annotated, Any
+from pathlib import Path
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -160,14 +161,14 @@ def upload_document(
 def list_documents(
     session: Annotated[Session, Depends(get_session)],
     user: Annotated[User, Depends(active_user)],
-    status: DocumentStatus | None = None,
+    status: Annotated[list[DocumentStatus] | None, Query(description="Repeat to match several statuses")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DocumentList:
     """Newest first. `status=needs_review` is the 'inbox' of letters waiting for a human."""
     query = owned_documents(user)
-    if status is not None:
-        query = query.where(Document.status == status)
+    if status:
+        query = query.where(Document.status.in_(status))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.scalars(query.options(selectinload(Document.pages))
                            .order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)).all()
@@ -180,6 +181,32 @@ def get_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get
     return detail(get_owned_document(session, user, document_id))
 
 
+def _page_file(session: Session, user: User, settings: Settings, document_id: uuid.UUID, page_number: int,
+               size: str | None = None) -> tuple[Page, Path]:
+    """The stored image of one page of one of the caller's documents (full size, or a thumbnail). The path comes from
+    our database, never from the request, and is checked to stay inside the storage root."""
+    doc = get_owned_document(session, user, document_id)
+    page = next((p for p in doc.pages if p.page_number == page_number), None)
+    if page is None:
+        raise HTTPException(404, "page not found")
+    storage = Storage(settings.storage_root)
+    try:
+        path = storage.thumbnail(page.storage_path, size) if size else storage.open_path(page.storage_path)
+    except ValueError:
+        log.error("page %s of document %s points outside the storage root", page_number, document_id)
+        raise HTTPException(404, "page not found") from None
+    except (FileNotFoundError, OSError):
+        log.error("page file missing or unreadable: document %s page %s", document_id, page_number)
+        raise HTTPException(404, "page file missing") from None
+    if not path.is_file():
+        log.error("page file missing: document %s page %s", document_id, page_number)
+        raise HTTPException(404, "page file missing")
+    return page, path
+
+
+_PRIVATE_IMAGE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}   # letters are private
+
+
 @router.get("/{document_id}/pages/{page_number}")
 def get_page(
     document_id: uuid.UUID, page_number: int,
@@ -187,22 +214,22 @@ def get_page(
     user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> FileResponse:
-    """The stored page image. The path comes from our database, never from the request, and is checked to stay
-    inside the storage root. Letters are private, so browsers and proxies are told not to cache them."""
-    doc = get_owned_document(session, user, document_id)
-    page = next((p for p in doc.pages if p.page_number == page_number), None)
-    if page is None:
-        raise HTTPException(404, "page not found")
-    try:
-        path = Storage(settings.storage_root).open_path(page.storage_path)
-    except ValueError:
-        log.error("page %s of document %s points outside the storage root", page_number, document_id)
-        raise HTTPException(404, "page not found") from None
-    if not path.is_file():
-        log.error("page file missing: document %s page %s", document_id, page_number)
-        raise HTTPException(404, "page file missing")
-    return FileResponse(path, media_type=page.content_type,
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    """The stored page image, as uploaded."""
+    page, path = _page_file(session, user, settings, document_id, page_number)
+    return FileResponse(path, media_type=page.content_type, headers=_PRIVATE_IMAGE)
+
+
+@router.get("/{document_id}/pages/{page_number}/thumbnail")
+def get_thumbnail(
+    document_id: uuid.UUID, page_number: int,
+    session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    size: Annotated[Literal["s", "m"], Query(description="s = 240 px, m = 720 px (longest side)")] = "s",
+) -> FileResponse:
+    """A small JPEG of the page, for lists and previews, so they do not download full phone photos."""
+    _, path = _page_file(session, user, settings, document_id, page_number, size)
+    return FileResponse(path, media_type="image/jpeg", headers=_PRIVATE_IMAGE)
 
 
 @router.post("/{document_id}/retry", status_code=202, response_model=DocumentDetail)

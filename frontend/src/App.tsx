@@ -2,7 +2,10 @@ import { Route, Routes } from "react-router-dom";
 
 import { RequireAuth } from "./auth";
 import { Shell } from "./components/Shell";
+import { Add } from "./pages/Add";
 import { ChangePassword } from "./pages/ChangePassword";
+import { Inbox } from "./pages/Inbox";
+import { Letter } from "./pages/Letter";
 import { Login } from "./pages/Login";
 import { Placeholder } from "./pages/Placeholder";
 import { Settings } from "./pages/Settings";
@@ -14,8 +17,9 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route path="/change-password" element={<ChangePassword />} />
         <Route element={<Shell />}>
-          <Route index element={<Placeholder title="Inbox" step="F2" />} />
-          <Route path="add" element={<Placeholder title="Add a letter" step="F2" />} />
+          <Route index element={<Inbox />} />
+          <Route path="add" element={<Add />} />
+          <Route path="documents/:id" element={<Letter />} />
           <Route path="due" element={<Placeholder title="Due" step="F4" />} />
           <Route path="alerts" element={<Placeholder title="Alerts" step="F4" />} />
           <Route path="settings" element={<Settings />} />

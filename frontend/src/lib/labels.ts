@@ -1,0 +1,73 @@
+import type { components } from "../api/schema";
+
+export type DocumentStatus = components["schemas"]["DocumentStatus"];
+
+export const STATUS_LABEL: Record<DocumentStatus, string> = {
+  uploaded: "Waiting",
+  processing: "Reading",
+  needs_review: "Needs review",
+  confirmed: "Confirmed",
+  failed: "Failed",
+};
+
+export type Tone = "amber" | "blue" | "green" | "red" | "slate";
+
+export const STATUS_TONE: Record<DocumentStatus, Tone> = {
+  uploaded: "slate",
+  processing: "blue",
+  needs_review: "amber",
+  confirmed: "green",
+  failed: "red",
+};
+
+export const DOC_TYPE_LABEL: Record<string, string> = {
+  utility_statement: "Utility statement",
+  health_insurance_premium_change: "Health insurance",
+  tax_notice: "Tax notice",
+  generic: "Letter",
+};
+
+/** Still being worked on by the server: the screen keeps asking until this is false. */
+export const isPending = (status: DocumentStatus) => status === "uploaded" || status === "processing";
+
+export const docTypeLabel = (type: string | null | undefined) => (type ? (DOC_TYPE_LABEL[type] ?? type) : "Letter");
+
+/** "5 Mar 2025" for a date like 2025-03-05. Parsed as a plain calendar date, so no timezone can shift it by a day. */
+export function formatDate(iso: string | null | undefined): string {
+  const match = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
+  if (!match) return "";
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** "2 hours ago" style, for when a letter arrived. */
+export function timeAgo(isoTimestamp: string, now: Date = new Date()): string {
+  const seconds = Math.max(0, Math.round((now.getTime() - new Date(isoTimestamp).getTime()) / 1000));
+  if (seconds < 60) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** A letter that has been "waiting" or "reading" this long is stuck (a worker may have died), not just slow. */
+export const STALE_MINUTES = 10;
+
+export function isStale(updatedAt: string, now: Date = new Date()): boolean {
+  return now.getTime() - new Date(updatedAt).getTime() > STALE_MINUTES * 60_000;
+}
+
+/** Server error messages are written for operators; show people what they can do about it. */
+export function friendlyError(error: string | null | undefined): string | null {
+  if (!error) return null;
+  if (error.includes("not cleared for real letters")) {
+    return "This server only accepts test letters right now. Send it again with \u201CThis is test data\u201D ticked, or ask your administrator to enable a provider cleared for real letters.";
+  }
+  return error;
+}

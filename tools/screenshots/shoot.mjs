@@ -3,7 +3,7 @@
 //   env: BASE, USER_OK, PASS_OK (a normal account), USER_TEMP, PASS_TEMP (an account that must change its password)
 import { chromium } from "playwright-core";
 
-const { BASE, USER_OK, PASS_OK, USER_TEMP, PASS_TEMP } = process.env;
+const { BASE, USER_OK, PASS_OK, USER_TEMP, PASS_TEMP, FIXTURES } = process.env;
 const OUT = "/out";
 const problems = [];
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium-browser", args: ["--no-sandbox"] });
@@ -76,6 +76,59 @@ await login(page, USER_OK, PASS_OK);
 await page.getByRole("heading", { name: "Inbox" }).waitFor();
 await shot(page, "10-inbox-phone-dark");
 await page.context().close();
+
+
+// 5. the letters: inbox, a letter, the add-letter flow end to end (needs FIXTURES = folder of sample letters)
+if (FIXTURES) {
+  page = await newPage("phone-letters", phone);
+  await login(page, USER_OK, PASS_OK);
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await shot(page, "11-inbox-letters-phone");
+  await page.getByRole("tab", { name: /Needs review/ }).click();
+  await page.waitForLoadState("networkidle");
+  await shot(page, "12-inbox-needs-review-phone");
+  await page.getByRole("tab", { name: "All" }).click();
+  await page.locator("ul a").first().click();
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/13-letter-detail-phone.png`, fullPage: true });
+
+  await page.getByRole("link", { name: "Add", exact: true }).click();
+  await page.getByRole("heading", { name: "Add a letter" }).waitFor();
+  await shot(page, "14-add-empty-phone");
+  await page.getByTestId("gallery-input").setInputFiles([
+    `${FIXTURES}/clean/L11_nebenkosten_2seiten_p1.png`, // a PNG: goes through the in-browser canvas shrink
+    `${FIXTURES}/L11_nebenkosten_2seiten_p2.jpg`,
+  ]);
+  await page.getByAltText("Page 2").waitFor();
+  await page.screenshot({ path: `${OUT}/15-add-two-pages-phone.png`, fullPage: true });
+  await page.getByRole("checkbox", { name: /test data/ }).check();
+  await page.getByRole("button", { name: /Send letter/ }).click();
+  await page.getByRole("link", { name: /Inbox/ }).waitFor({ timeout: 60000 }); // we are on the letter screen
+  await shot(page, "16-letter-reading-phone");
+  await page.getByText("Summary", { exact: true }).waitFor({ timeout: 150000 });
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/17-letter-read-phone.png`, fullPage: true });
+
+  // a letter NOT marked as test data: this server must refuse to send it to the model, and say so
+  await page.goto(`${BASE}/app/add`);
+  await page.getByTestId("gallery-input").setInputFiles([`${FIXTURES}/L08_bank_info_keine_frist.jpg`]);
+  await page.getByAltText("Page 1").waitFor();
+  await shot(page, "18-add-real-letter-warning-phone");
+  await page.getByRole("button", { name: /Send letter/ }).click();
+  await page.getByText(/could not be read/).waitFor({ timeout: 90000 });
+  await page.waitForLoadState("networkidle");
+  await shot(page, "19-letter-failed-phone");
+  await page.context().close();
+
+  page = await newPage("desktop-letters", { viewport: { width: 1280, height: 900 } });
+  await login(page, USER_OK, PASS_OK);
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await shot(page, "20-inbox-letters-desktop");
+  await page.context().close();
+}
 
 await browser.close();
 console.log(problems.length ? `PROBLEMS (${problems.length}):\n${[...new Set(problems)].join("\n")}` : "No console errors, failed requests or CSP violations.");

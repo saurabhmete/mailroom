@@ -3,7 +3,7 @@ import io
 from dataclasses import dataclass
 from typing import Protocol
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from mailroom.extraction.schema import Extraction
 
@@ -44,7 +44,9 @@ class Provider(Protocol):
 
 
 def prepare_image(data: bytes) -> bytes:
-    img = Image.open(io.BytesIO(data)).convert("RGB")
+    # Phone cameras often store a sideways picture plus an EXIF "rotate me" flag. Browsers honour the flag; this
+    # re-encode drops it, so apply it first or the model would be shown a sideways letter.
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
     img.thumbnail((MAX_SIDE, MAX_SIDE))
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=85)

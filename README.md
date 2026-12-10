@@ -106,7 +106,7 @@ A React + TypeScript app in `frontend/`, built in Docker and served by the API i
 
 ```bash
 cd frontend
-npm install            # needs Node 22; on the Pi, run npm through Docker: docker run --rm -v "$PWD":/app -w /app node:22-alpine npm ...
+npm install            # needs Node 22; on the Pi, run npm through Docker: docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app node:22-alpine npm ...
 npm test               # Vitest
 npm run typecheck
 python ../scripts/export_openapi.py && npm run gen:api     # after any API change, to refresh the typed client

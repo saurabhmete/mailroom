@@ -135,3 +135,14 @@ def test_only_failed_documents_can_be_retried(client, session, storage, status):
 
 def test_retry_unknown_document(client):
     assert client.post(f"/documents/{uuid.uuid4()}/retry").status_code == 404
+
+
+def test_several_statuses_can_be_requested_together(client, session, storage):
+    make_doc(session, storage, status=DocumentStatus.UPLOADED)
+    make_doc(session, storage, status=DocumentStatus.PROCESSING)
+    make_doc(session, storage, status=DocumentStatus.NEEDS_REVIEW)
+    make_doc(session, storage, status=DocumentStatus.FAILED)
+    r = client.get("/documents", params=[("status", "uploaded"), ("status", "processing")]).json()
+    assert r["total"] == 2 and {i["status"] for i in r["items"]} == {"uploaded", "processing"}
+    assert client.get("/documents", params=[("status", "failed")]).json()["total"] == 1
+    assert client.get("/documents").json()["total"] == 4

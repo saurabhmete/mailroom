@@ -73,3 +73,16 @@ def test_answer_not_matching_schema_is_permanent(provider, monkeypatch):
     stub(provider, monkeypatch, result=SimpleNamespace(text='{"doc_type": "banana"}', usage_metadata=None))
     with pytest.raises(ProviderError):
         provider.extract([jpeg()])
+
+
+def test_phone_photos_with_an_exif_rotation_are_sent_upright():
+    """A landscape file flagged 'rotate 90 degrees' is a portrait letter: the model must be shown it that way."""
+    from mailroom.extraction.provider import prepare_image
+    img = Image.new("RGB", (1600, 1000), (200, 200, 200))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", exif=exif)
+    out = Image.open(io.BytesIO(prepare_image(buf.getvalue())))
+    assert out.height > out.width
+    assert prepare_image(jpeg()) and Image.open(io.BytesIO(prepare_image(jpeg()))).size == (40, 40)     # plain images unchanged

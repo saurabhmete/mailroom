@@ -1162,6 +1162,29 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "Meta": {
+        "properties": {
+          "max_pages": {
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "max_upload_bytes": {
+            "title": "Max Upload Bytes",
+            "type": "integer"
+          },
+          "provider_allows_real_letters": {
+            "title": "Provider Allows Real Letters",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_pages",
+          "max_upload_bytes",
+          "provider_allows_real_letters"
+        ],
+        "title": "Meta",
+        "type": "object"
+      },
       "NotificationList": {
         "properties": {
           "items": {
@@ -2466,18 +2489,23 @@
         "operationId": "list_documents_documents_get",
         "parameters": [
           {
+            "description": "Repeat to match several statuses",
             "in": "query",
             "name": "status",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/DocumentStatus"
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentStatus"
+                  },
+                  "type": "array"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "Repeat to match several statuses",
               "title": "Status"
             }
           },
@@ -2697,7 +2725,7 @@
     },
     "/documents/{document_id}/pages/{page_number}": {
       "get": {
-        "description": "The stored page image. The path comes from our database, never from the request, and is checked to stay\ninside the storage root. Letters are private, so browsers and proxies are told not to cache them.",
+        "description": "The stored page image, as uploaded.",
         "operationId": "get_page_documents__document_id__pages__page_number__get",
         "parameters": [
           {
@@ -2741,6 +2769,73 @@
           }
         },
         "summary": "Get Page",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/pages/{page_number}/thumbnail": {
+      "get": {
+        "description": "A small JPEG of the page, for lists and previews, so they do not download full phone photos.",
+        "operationId": "get_thumbnail_documents__document_id__pages__page_number__thumbnail_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_number",
+            "required": true,
+            "schema": {
+              "title": "Page Number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "s = 240 px, m = 720 px (longest side)",
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "s",
+              "description": "s = 240 px, m = 720 px (longest side)",
+              "enum": [
+                "s",
+                "m"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Thumbnail",
         "tags": [
           "documents"
         ]
@@ -2909,6 +3004,28 @@
         "summary": "Health",
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/meta": {
+      "get": {
+        "description": "What the upload screen needs to know up front, so it can warn before someone photographs a letter that the\nserver would refuse, instead of after.",
+        "operationId": "get_meta_meta_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Meta",
+        "tags": [
+          "meta"
         ]
       }
     },

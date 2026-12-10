@@ -70,6 +70,7 @@ OBJECT_CASES = [
     ("get", "/documents/{document_id}", None),
     ("delete", "/documents/{document_id}", None),
     ("get", "/documents/{document_id}/pages/{page_number}", None),
+    ("get", "/documents/{document_id}/pages/{page_number}/thumbnail", None),
     ("put", "/documents/{document_id}/review", EXTRACTION),
     ("post", "/documents/{document_id}/confirm", None),
     ("post", "/documents/{document_id}/reopen", None),
@@ -179,7 +180,7 @@ def test_documents_without_an_owner_are_invisible_until_adopted(alice, bob, sess
 
 # ---- the guard: a new endpoint cannot slip in without an isolation case ----
 UNOWNED = {("get", "/health"), ("get", "/ready"), ("post", "/auth/login"), ("post", "/auth/logout"), ("get", "/auth/me"),
-           ("post", "/auth/change-password"), ("get", "/admin/status"), ("post", "/documents"), ("get", "/documents"),
+           ("post", "/auth/change-password"), ("get", "/meta"), ("get", "/admin/status"), ("post", "/documents"), ("get", "/documents"),
            ("get", "/deadlines"), ("get", "/reminders"), ("get", "/notifications"), ("post", "/notifications/read-all")}
 
 

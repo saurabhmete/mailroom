@@ -366,10 +366,29 @@ export interface paths {
         };
         /**
          * Get Page
-         * @description The stored page image. The path comes from our database, never from the request, and is checked to stay
-         *     inside the storage root. Letters are private, so browsers and proxies are told not to cache them.
+         * @description The stored page image, as uploaded.
          */
         get: operations["get_page_documents__document_id__pages__page_number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document_id}/pages/{page_number}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thumbnail
+         * @description A small JPEG of the page, for lists and previews, so they do not download full phone photos.
+         */
+        get: operations["get_thumbnail_documents__document_id__pages__page_number__thumbnail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -454,6 +473,27 @@ export interface paths {
          *     outage doesn't make the orchestrator restart a healthy API.
          */
         get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Meta
+         * @description What the upload screen needs to know up front, so it can warn before someone photographs a letter that the
+         *     server would refuse, instead of after.
+         */
+        get: operations["get_meta_meta_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -985,6 +1025,15 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /** Meta */
+        Meta: {
+            /** Max Pages */
+            max_pages: number;
+            /** Max Upload Bytes */
+            max_upload_bytes: number;
+            /** Provider Allows Real Letters */
+            provider_allows_real_letters: boolean;
         };
         /** NotificationList */
         NotificationList: {
@@ -1715,7 +1764,8 @@ export interface operations {
     list_documents_documents_get: {
         parameters: {
             query?: {
-                status?: components["schemas"]["DocumentStatus"] | null;
+                /** @description Repeat to match several statuses */
+                status?: components["schemas"]["DocumentStatus"][] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -1901,6 +1951,41 @@ export interface operations {
             };
         };
     };
+    get_thumbnail_documents__document_id__pages__page_number__thumbnail_get: {
+        parameters: {
+            query?: {
+                /** @description s = 240 px, m = 720 px (longest side) */
+                size?: "s" | "m";
+            };
+            header?: never;
+            path: {
+                document_id: string;
+                page_number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reopen_document_documents__document_id__reopen_post: {
         parameters: {
             query?: never;
@@ -2016,6 +2101,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    get_meta_meta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meta"];
                 };
             };
         };
