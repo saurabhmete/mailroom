@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
+from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
-from mailroom.models import Document, DocumentStatus, Page
+from mailroom.models import Document, DocumentStatus, IllegalTransition, Page
 from mailroom.storage import InvalidImage, Storage, sniff_image
 
 log = logging.getLogger(__name__)
@@ -58,6 +59,8 @@ class PageInfo(BaseModel):
 
 class DocumentDetail(DocumentSummary):
     extraction: dict[str, Any] | None     # exactly what the model returned (validated); None until processed
+    reviewed: dict[str, Any] | None       # the human-approved version; None until someone saves or confirms a review
+    reviewed_at: datetime | None
     provider: str | None
     model: str | None
     prompt_version: str | None
@@ -72,7 +75,8 @@ class DocumentList(BaseModel):
 
 
 def _extracted(doc: Document, key: str) -> str | None:
-    node = (doc.extraction or {}).get(key) or {}
+    """List views show the human-approved value when there is one, else what the model said."""
+    node = (doc.reviewed or doc.extraction or {}).get(key) or {}
     return node.get("value")
 
 
@@ -85,7 +89,8 @@ def summarize(doc: Document) -> dict:
 
 def detail(doc: Document) -> DocumentDetail:
     return DocumentDetail(
-        **summarize(doc), extraction=doc.extraction, provider=doc.provider, model=doc.model,
+        **summarize(doc), extraction=doc.extraction,
+        reviewed=doc.reviewed, reviewed_at=doc.reviewed_at, provider=doc.provider, model=doc.model,
         prompt_version=doc.prompt_version, input_tokens=doc.input_tokens, output_tokens=doc.output_tokens,
         pages=[PageInfo(page_number=p.page_number, content_type=p.content_type, byte_size=p.byte_size,
                         url=f"/documents/{doc.id}/pages/{p.page_number}") for p in doc.pages])
@@ -196,5 +201,58 @@ def retry_document(document_id: uuid.UUID, session: Annotated[Session, Depends(g
     if doc.status is not DocumentStatus.FAILED:
         raise HTTPException(409, f"only failed documents can be retried (this one is {doc.status.value})")
     enqueue_process_document(session, doc.id)
+    session.commit()
+    return detail(doc)
+
+
+def _locked(session: Session, document_id: uuid.UUID) -> Document:
+    doc = session.get(Document, document_id, with_for_update=True)
+    if doc is None:
+        raise HTTPException(404, "document not found")
+    return doc
+
+
+def _require_status(doc: Document, *allowed: DocumentStatus, action: str) -> None:
+    if doc.status not in allowed:
+        raise HTTPException(409, f"cannot {action} a document that is {doc.status.value}")
+
+
+@router.put("/{document_id}/review", response_model=DocumentDetail)
+def save_review(document_id: uuid.UUID, body: Extraction, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+    """Save the human-corrected version (the whole object, validated by the same schema as the model's answer).
+    The model's original `extraction` is never touched."""
+    doc = _locked(session, document_id)
+    _require_status(doc, DocumentStatus.NEEDS_REVIEW, action="edit the review of")
+    doc.reviewed = body.model_dump(mode="json")
+    doc.reviewed_at = datetime.now(UTC)
+    doc.doc_type = body.doc_type            # the type column follows the human's correction
+    session.commit()
+    return detail(doc)
+
+
+@router.post("/{document_id}/confirm", response_model=DocumentDetail)
+def confirm_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+    """'I checked it, it is right.' With no saved edits, the model's answer is approved as it is."""
+    doc = _locked(session, document_id)
+    _require_status(doc, DocumentStatus.NEEDS_REVIEW, action="confirm")
+    if doc.reviewed is None:
+        if doc.extraction is None:
+            raise HTTPException(409, "nothing to confirm: the document has no extraction")
+        doc.reviewed = doc.extraction
+        doc.reviewed_at = datetime.now(UTC)
+    try:
+        doc.transition_to(DocumentStatus.CONFIRMED)
+    except IllegalTransition as e:           # cannot happen after the check above; guards future changes to TRANSITIONS
+        raise HTTPException(409, str(e)) from e
+    session.commit()
+    return detail(doc)
+
+
+@router.post("/{document_id}/reopen", response_model=DocumentDetail)
+def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> DocumentDetail:
+    """Take a confirmed document back to review to fix a mistake. The saved review is kept and editable."""
+    doc = _locked(session, document_id)
+    _require_status(doc, DocumentStatus.CONFIRMED, action="reopen")
+    doc.transition_to(DocumentStatus.NEEDS_REVIEW)
     session.commit()
     return detail(doc)

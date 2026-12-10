@@ -62,6 +62,8 @@ def process_document(session: Session, storage: Storage, provider: Provider, doc
         return
 
     doc.extraction = extraction.model_dump(mode="json")
+    doc.reviewed = None          # a fresh model answer makes any earlier human review stale
+    doc.reviewed_at = None
     doc.doc_type = extraction.doc_type
     doc.provider = provider.config.provider
     doc.model = meta.model

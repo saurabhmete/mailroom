@@ -50,6 +50,9 @@ class Document(Base):
     # The validated Extraction exactly as the model returned it. Corrections by the human go elsewhere later,
     # so we can always compare "what the model said" with "what the human fixed" (the eval data for M6).
     extraction: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # The human-approved version (same shape as `extraction`). Everything derived later (deadlines, costs) reads this.
+    reviewed: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     provider: Mapped[str | None] = mapped_column(String(50))
     model: Mapped[str | None] = mapped_column(String(100))
     prompt_version: Mapped[str | None] = mapped_column(String(20))
