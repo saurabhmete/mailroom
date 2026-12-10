@@ -8,3 +8,4 @@ spike/real_letters/
 spike/results/real/
 eval/data/
 *.secret
+*.egg-info/
