@@ -1,12 +1,12 @@
 import copy
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from mailroom.clock import get_today
+from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.main import create_app
@@ -15,6 +15,7 @@ from mailroom.storage import Storage
 from tests.test_pipeline import EXTRACTION, make_doc
 
 TODAY = date(2025, 3, 1)
+NOW = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -23,6 +24,7 @@ def client(session, tmp_path):
     app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_settings] = lambda: Settings(storage_root=tmp_path)
     app.dependency_overrides[get_today] = lambda: TODAY          # the clock is pinned
+    app.dependency_overrides[get_now] = lambda: NOW
     return TestClient(app)
 
 

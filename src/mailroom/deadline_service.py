@@ -1,15 +1,17 @@
 """Persisting what the deadline engine derives. Called inside the confirm/reopen transactions (the caller commits)."""
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from mailroom.config import Settings
 from mailroom.deadlines import DroppedDeadline, derive_deadlines
 from mailroom.extraction.schema import Extraction
 from mailroom.models import Deadline, DeadlineStatus, Document
+from mailroom.reminder_service import schedule_reminders
 
 
-def create_deadlines(session: Session, doc: Document, today: date) -> list[DroppedDeadline]:
+def create_deadlines(session: Session, doc: Document, today: date, now: datetime, settings: Settings) -> list[DroppedDeadline]:
     """Derive deadlines from the human-reviewed data and store them. Returns the candidates that were dropped.
 
     A deadline the user already marked done/dismissed (kept across a reopen) is not created again, so confirming a
@@ -19,9 +21,12 @@ def create_deadlines(session: Session, doc: Document, today: date) -> list[Dropp
     for draft in result.deadlines:
         if (draft.kind, draft.due_date) in existing:
             continue
-        doc.deadlines.append(Deadline(
+        deadline = Deadline(
             kind=draft.kind, due_date=draft.due_date, description=draft.description, quote=draft.quote, page=draft.page,
-            warnings=list(draft.warnings), reminders_armed=draft.arm_reminders))
+            warnings=list(draft.warnings), reminders_armed=draft.arm_reminders,
+            status=DeadlineStatus.OPEN)     # explicit: column defaults only apply at INSERT, but scheduling looks at it now
+        doc.deadlines.append(deadline)
+        schedule_reminders(deadline, now, settings)      # no-op unless armed; same transaction as the confirm
     return result.dropped
 
 

@@ -7,8 +7,11 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from mailroom.clock import get_now
+from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.models import Deadline, DeadlineStatus
+from mailroom.reminder_service import schedule_reminders
 
 router = APIRouter(prefix="/deadlines", tags=["deadlines"])
 
@@ -96,11 +99,17 @@ def reopen(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_sessi
 
 
 @router.post("/{deadline_id}/arm-reminders", response_model=DeadlineOut)
-def arm_reminders(deadline_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]) -> Deadline:
+def arm_reminders(
+    deadline_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_session)],
+    now: Annotated[datetime, Depends(get_now)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Deadline:
     """Override the engine: 'I looked at the warning, this one matters, remind me anyway.' Idempotent."""
     d = _locked(session, deadline_id)
     if d.status is not DeadlineStatus.OPEN:
         raise HTTPException(409, f"cannot arm reminders for a deadline that is {d.status.value}")
     d.reminders_armed = True
+    schedule_reminders(d, now, settings)
     session.commit()
     return d

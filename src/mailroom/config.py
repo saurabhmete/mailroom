@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     timezone: str = "Europe/Berlin"               # "today" and reminder times are in this zone (decision 011)
+    # Reminders (decision 011). Days before the due date, per deadline kind; sent at `reminder_hour` local time.
+    reminder_offsets_days: dict[str, list[int]] = {
+        "objection": [14, 3], "cancellation": [14, 3], "payment_due": [7, 2],
+        "response": [5, 1], "submit_document": [5, 1], "other": [5, 1],
+    }
+    reminder_hour: int = 9
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005

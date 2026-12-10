@@ -23,8 +23,10 @@ def test_job_is_deferred_and_run_by_a_worker(test_db_url):
                 await test_app.run_worker_async(wait=False)     # run what is queued, then stop
 
     asyncio.run(scenario())
-    with create_engine(test_db_url).connect() as c:
+    engine = create_engine(test_db_url)
+    with engine.connect() as c:
         row = c.execute(text("select status, attempts from procrastinate_jobs where task_name='ping'")).one()
+    engine.dispose()
     assert row.status == "succeeded"
     assert row.attempts == 1
 
@@ -57,3 +59,4 @@ def test_contrast_job_on_a_separate_connection_survives_a_rollback(test_db_url):
     finally:
         with engine.begin() as conn:
             conn.execute(text("delete from procrastinate_jobs where id = :i"), {"i": job_id})
+        engine.dispose()

@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 from mailroom import __version__
-from mailroom.api import deadlines, documents, health
+from mailroom.api import deadlines, documents, health, notifications, reminders
 
 
 def create_app() -> FastAPI:
@@ -10,6 +10,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(deadlines.router)
+    app.include_router(reminders.router)
+    app.include_router(notifications.router)
     return app
 
 

@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from mailroom.api.deadlines import DeadlineOut
-from mailroom.clock import get_today
+from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
 from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
@@ -250,6 +250,8 @@ def confirm_document(
     document_id: uuid.UUID,
     session: Annotated[Session, Depends(get_session)],
     today: Annotated[date, Depends(get_today)],
+    now: Annotated[datetime, Depends(get_now)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> ConfirmResult:
     """'I checked it, it is right.' With no saved edits, the model's answer is approved as it is.
     The deadline engine runs on the reviewed data IN THE SAME TRANSACTION as the status change: either the
@@ -262,7 +264,7 @@ def confirm_document(
         doc.reviewed = doc.extraction
         doc.reviewed_at = datetime.now(UTC)
     try:
-        dropped = create_deadlines(session, doc, today)
+        dropped = create_deadlines(session, doc, today, now, settings)
     except ValidationError as e:
         session.rollback()
         raise HTTPException(409, "the reviewed data no longer matches the schema; save a valid review first") from e

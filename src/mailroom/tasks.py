@@ -43,3 +43,27 @@ def _run(document_id: uuid.UUID, final_attempt: bool) -> None:
     with sessionmaker(get_engine(), expire_on_commit=False)() as session:
         pipeline.process_document(session, Storage(settings.storage_root), build_provider(settings),
                                   document_id, final_attempt=final_attempt)
+
+
+@app.periodic(cron="*/5 * * * *")
+@app.task(name="send_due_reminders", queueing_lock="send_due_reminders")
+async def send_due_reminders(timestamp: int) -> None:
+    """Every 5 minutes: deliver the reminders that are due (as in-app notifications). `queueing_lock` allows
+    only one waiting run at a time, so a slow tick cannot pile up a queue of identical jobs."""
+    await asyncio.to_thread(_deliver)
+
+
+def _deliver() -> None:
+    from datetime import UTC, datetime
+
+    from sqlalchemy.orm import sessionmaker
+
+    from mailroom.config import get_settings
+    from mailroom.db import get_engine
+    from mailroom.reminder_service import deliver_due_reminders
+
+    settings = get_settings()
+    with sessionmaker(get_engine(), expire_on_commit=False)() as session:
+        sent = deliver_due_reminders(session, datetime.now(UTC), settings)
+    if sent:
+        log.info("delivered %s reminder(s)", sent)

@@ -31,7 +31,7 @@ def test_ready_ok_with_migrated_database(session):
     app.dependency_overrides[get_session] = lambda: session
     r = TestClient(app).get("/ready")
     assert r.status_code == 200
-    assert r.json() == {"status": "ready"}
+    assert r.json() == {"status": "ready", "reminders_overdue": 0, "oldest_overdue_since": None}
 
 
 def test_ready_503_when_database_fails():

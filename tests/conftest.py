@@ -26,6 +26,8 @@ def test_db_url():
             c.execute(text("CREATE DATABASE mailroom_test"))
     except Exception as e:      # no Postgres running: skip DB tests instead of failing the whole suite
         pytest.skip(f"Postgres not reachable: {type(e).__name__}")
+    finally:
+        admin.dispose()
     url = s.model_copy(update={"db_name": "mailroom_test"}).database_url
     cfg = Config(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
@@ -38,8 +40,11 @@ def test_db_url():
 def session(test_db_url):
     """A session whose changes are rolled back after each test, so tests don't see each other's data."""
     engine = create_engine(test_db_url)
-    with engine.connect() as conn:
-        trans = conn.begin()
-        with Session(conn, join_transaction_mode="create_savepoint") as s:
-            yield s
-        trans.rollback()
+    try:
+        with engine.connect() as conn:
+            trans = conn.begin()
+            with Session(conn, join_transaction_mode="create_savepoint") as s:
+                yield s
+            trans.rollback()
+    finally:
+        engine.dispose()      # without this every test leaves its connection pool open until Postgres runs out of clients

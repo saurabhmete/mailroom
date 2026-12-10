@@ -139,3 +139,34 @@ class Deadline(Base):
                                                  onupdate=func.now(), nullable=False)
 
     document: Mapped[Document] = relationship(back_populates="deadlines")
+    reminders: Mapped[list["Reminder"]] = relationship(back_populates="deadline", cascade="all, delete-orphan",
+                                                       order_by="Reminder.remind_at")
+
+
+class Reminder(Base):
+    """One planned notification for a deadline. `sent_at` is set in the same transaction that creates the in-app
+    `Notification`, so each reminder is delivered exactly once; while it is NULL the worker will deliver it."""
+    __tablename__ = "reminders"
+    __table_args__ = (UniqueConstraint("deadline_id", "remind_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    deadline_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("deadlines.id", ondelete="CASCADE"), nullable=False, index=True)
+    remind_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    deadline: Mapped[Deadline] = relationship(back_populates="reminders")
+
+
+class Notification(Base):
+    """What the web portal shows: created when a reminder becomes due, until the user marks it read."""
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    # SET NULL, not CASCADE: if the deadline disappears (document reopened) the text of what was shown stays readable.
+    deadline_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("deadlines.id", ondelete="SET NULL"), index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[str] = mapped_column(String(10), nullable=False, default="default", server_default="default")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
