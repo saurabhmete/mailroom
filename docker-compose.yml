@@ -1,5 +1,15 @@
-# Local/Pi stack. M1 step 2: database only; api and worker services are added next.
+# Local/Pi stack: db, a one-shot migrate job, the api and the worker.
 # Secrets come from .env (gitignored), never from this file.
+x-app: &app
+  build: .
+  image: mailroom:dev
+  restart: unless-stopped
+  environment:
+    MAILROOM_ENVIRONMENT: dev
+    MAILROOM_DB_HOST: db          # inside the Compose network the db is reachable by service name, on its real port
+    MAILROOM_DB_PORT: "5432"
+    MAILROOM_DB_PASSWORD: ${MAILROOM_DB_PASSWORD:?set MAILROOM_DB_PASSWORD in .env}
+
 services:
   db:
     image: postgres:17-alpine
@@ -17,6 +27,31 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate:                      # runs once per `up`: bring the schema to the latest revision, then exit
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:8200:8000"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["procrastinate", "--app=mailroom.queue.app", "worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
 
 volumes:
   mailroom_pgdata:
