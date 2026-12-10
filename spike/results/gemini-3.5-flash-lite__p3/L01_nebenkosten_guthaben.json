@@ -1,0 +1,76 @@
+{
+  "letter_id": "L01_nebenkosten_guthaben",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "utility_statement",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Hausverwaltung Müller GmbH",
+      "quote": "Hausverwaltung Müller GmbH",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-03-15",
+      "quote": "Berlin, 15.03.2025",
+      "page": 1
+    },
+    "summary_en": "This utility statement from Hausverwaltung Müller GmbH covers the billing period from January 1, 2024, to December 31, 2024. It shows total costs of 2,184.60 EUR and prepayments of 2,400.00 EUR, resulting in a credit of 215.40 EUR in favor of the tenant.",
+    "deadlines": [
+      {
+        "kind": "objection",
+        "date": "2026-03-31",
+        "description": "Objections to this statement must be made in writing by this date.",
+        "quote": "Einwendungen gegen diese Abrechnung können Sie bis zum 31.03.2026 schriftlich geltend machen.",
+        "page": 1
+      }
+    ],
+    "utility": {
+      "period_start": {
+        "value": "2024-01-01",
+        "quote": "01.01.2024",
+        "page": 1
+      },
+      "period_end": {
+        "value": "2024-12-31",
+        "quote": "31.12.2024",
+        "page": 1
+      },
+      "total_costs_eur": {
+        "value": 2184.6,
+        "quote": "Gesamtkosten 2.184,60 €",
+        "page": 1
+      },
+      "prepayments_eur": {
+        "value": 2400.0,
+        "quote": "Ihre Vorauszahlungen (12 x 200,00 €) 2.400,00 €",
+        "page": 1
+      },
+      "balance_eur": {
+        "value": 215.4,
+        "quote": "Guthaben zu Ihren Gunsten 215,40 €",
+        "page": 1
+      },
+      "balance_direction": "credit",
+      "line_item_amounts": [
+        812.4,
+        356.2,
+        148.9,
+        301.5,
+        265.8,
+        94.3,
+        205.5
+      ]
+    },
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.0745489597320557,
+    "input_tokens": 1368,
+    "output_tokens": 698,
+    "attempts": 1
+  }
+}

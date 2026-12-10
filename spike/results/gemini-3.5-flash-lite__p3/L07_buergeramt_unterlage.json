@@ -1,0 +1,40 @@
+{
+  "letter_id": "L07_buergeramt_unterlage",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "generic",
+    "doc_type_confidence": 0.9,
+    "sender": {
+      "value": "Bezirksamt Berlin-Mitte",
+      "quote": "Bezirksamt Berlin-Mitte",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-04-17",
+      "quote": "Berlin, 17.04.2025",
+      "page": 1
+    },
+    "summary_en": "The Berlin-Mitte district office informs the recipient that the confirmation of residence (Wohnungsgeberbestätigung) is missing from their registration. The recipient must submit this confirmation by May 5, 2025, otherwise the registration cannot be completed.",
+    "deadlines": [
+      {
+        "kind": "submit_document",
+        "date": "2025-05-05",
+        "description": "Submit the landlord's confirmation of residence.",
+        "quote": "Bitte reichen Sie die Bestätigung Ihres Vermieters bis zum 05.05.2025 bei uns ein.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 9.738792896270752,
+    "input_tokens": 1368,
+    "output_tokens": 309,
+    "attempts": 2
+  }
+}

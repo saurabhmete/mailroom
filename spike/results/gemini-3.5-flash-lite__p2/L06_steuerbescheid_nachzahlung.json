@@ -1,0 +1,48 @@
+{
+  "letter_id": "L06_steuerbescheid_nachzahlung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p2",
+  "extraction": {
+    "doc_type": "tax_notice",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Finanzamt Hamburg-Nord",
+      "quote": "Finanzamt Hamburg-Nord",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2024-08-13",
+      "quote": "Hamburg, 13.08.2024",
+      "page": 1
+    },
+    "summary_en": "This is a tax assessment notice for the year 2022 from Finanzamt Hamburg-Nord. It indicates a remaining payment of 764.50 EUR due by 16.09.2024.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2024-09-16",
+        "description": "Please pay the additional payment amount by 16.09.2024.",
+        "quote": "Bitte zahlen Sie den Nachzahlungsbetrag bis zum 16.09.2024.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": {
+      "tax_year": 2022,
+      "outcome": "payment",
+      "amount_eur": {
+        "value": 764.5,
+        "quote": "Nachzahlung 764,50 €",
+        "page": 1
+      }
+    }
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.4590232372283936,
+    "input_tokens": 1368,
+    "output_tokens": 379,
+    "attempts": 1
+  }
+}

@@ -1,6 +1,6 @@
 """Instructions sent to every provider. Bump PROMPT_VERSION whenever the text changes,
 so stored results can always be traced to the prompt that produced them."""
-PROMPT_VERSION = "p2"
+PROMPT_VERSION = "p3"   # p3: schema change only (balance_direction, decision 006); prompt text as p2
 
 SYSTEM_PROMPT = """You read photographed or scanned German letters and extract facts into the given JSON schema.
 Rules:

@@ -1,0 +1,90 @@
+{
+  "letter_id": "L11_nebenkosten_2seiten",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "utility_statement",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Verwaltung Weber Immobilien GmbH",
+      "quote": "Verwaltung Weber Immobilien GmbH",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-04-10",
+      "quote": "Düsseldorf, 10.04.2025",
+      "page": 1
+    },
+    "summary_en": "This is a utility cost statement for the period from January 1, 2024, to December 31, 2024, resulting in a payment due of 401.75 EUR. The tenant is requested to transfer the additional payment by May 15, 2025.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2025-05-15",
+        "description": "Please transfer the additional payment by 15.05.2025 to the well-known account.",
+        "quote": "Bitte überweisen Sie den Nachzahlungsbetrag bis spätestens 15.05.2025 auf das Ihnen bekannte Konto.",
+        "page": 2
+      },
+      {
+        "kind": "objection",
+        "date": "2026-04-10",
+        "description": "Objections against this billing can be made in writing until 10.04.2026.",
+        "quote": "Einwendungen gegen diese Abrechnung können Sie bis zum 10.04.2026 schriftlich geltend machen.",
+        "page": 2
+      }
+    ],
+    "utility": {
+      "period_start": {
+        "value": "2024-01-01",
+        "quote": "Betriebskostenabrechnung 01.01.2024 bis 31.12.2024",
+        "page": 1
+      },
+      "period_end": {
+        "value": "2024-12-31",
+        "quote": "Betriebskostenabrechnung 01.01.2024 bis 31.12.2024",
+        "page": 1
+      },
+      "total_costs_eur": {
+        "value": 5021.75,
+        "quote": "Summe der umlagefähigen Kosten 5.021,75 €",
+        "page": 2
+      },
+      "prepayments_eur": {
+        "value": 4620.0,
+        "quote": "Ihre Vorauszahlungen (12 x 385,00 €) 4.620,00 €",
+        "page": 2
+      },
+      "balance_eur": {
+        "value": 401.75,
+        "quote": "Nachzahlung 401,75 €",
+        "page": 2
+      },
+      "balance_direction": "owed",
+      "line_item_amounts": [
+        1345.6,
+        512.3,
+        287.45,
+        301.1,
+        164.8,
+        58.9,
+        623.4,
+        187.0,
+        402.25,
+        355.7,
+        118.6,
+        276.35,
+        244.9,
+        143.4
+      ]
+    },
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 8.059380054473877,
+    "input_tokens": 2477,
+    "output_tokens": 910,
+    "attempts": 2
+  }
+}

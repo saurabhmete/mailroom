@@ -7,7 +7,8 @@
     "utility.period_end": "2024-06-30",
     "utility.total_costs_eur": 1512.65,
     "utility.prepayments_eur": 1600.0,
-    "utility.balance_eur": -87.35,
+    "utility.balance_eur": 87.35,
+    "utility.balance_direction": "credit",
     "utility.line_item_amounts": [
       61.0,
       98.0,

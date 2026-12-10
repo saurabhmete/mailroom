@@ -1,0 +1,74 @@
+{
+  "letter_id": "L02_nebenkosten_nachzahlung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p2",
+  "extraction": {
+    "doc_type": "utility_statement",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Wohnungsbau Nordstadt eG",
+      "quote": "Wohnungsbau Nordstadt eG",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-01-31",
+      "quote": "Hamburg, 31.01.2025",
+      "page": 1
+    },
+    "summary_en": "This utility statement from Wohnungsbau Nordstadt eG details the operating costs for the year 2023. It shows a balance of 250.10 EUR to be paid by February 28, 2025, and announces a new monthly prepayment amount starting April 1, 2025.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2025-02-28",
+        "description": "Transfer the additional payment amount to the account by this date.",
+        "quote": "Bitte überweisen Sie den Nachzahlungsbetrag bis spätestens 28.02.2025 auf unser Konto.",
+        "page": 1
+      }
+    ],
+    "utility": {
+      "period_start": {
+        "value": "2023-01-01",
+        "quote": "01.01.2023",
+        "page": 1
+      },
+      "period_end": {
+        "value": "2023-12-31",
+        "quote": "31.12.2023",
+        "page": 1
+      },
+      "total_costs_eur": {
+        "value": 2890.1,
+        "quote": "2.890,10 €",
+        "page": 1
+      },
+      "prepayments_eur": {
+        "value": 2640.0,
+        "quote": "2.640,00 €",
+        "page": 1
+      },
+      "balance_eur": {
+        "value": 250.1,
+        "quote": "250,10 €",
+        "page": 1
+      },
+      "line_item_amounts": [
+        1102.3,
+        421.0,
+        176.4,
+        389.7,
+        512.6,
+        288.1
+      ]
+    },
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 9.09478759765625,
+    "input_tokens": 1368,
+    "output_tokens": 648,
+    "attempts": 1
+  }
+}

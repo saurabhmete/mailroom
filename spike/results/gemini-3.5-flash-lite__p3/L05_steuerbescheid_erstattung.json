@@ -1,0 +1,48 @@
+{
+  "letter_id": "L05_steuerbescheid_erstattung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p3",
+  "extraction": {
+    "doc_type": "tax_notice",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Finanzamt Berlin-Mitte",
+      "quote": "Finanzamt Berlin-Mitte",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-06-18",
+      "quote": "Berlin, 18.06.2025",
+      "page": 1
+    },
+    "summary_en": "This is a tax notice for the year 2023 from Finanzamt Berlin-Mitte. It states a tax refund amount of 1,248.00 EUR which will be transferred to your account in the coming days. An objection can be filed until July 21, 2025.",
+    "deadlines": [
+      {
+        "kind": "objection",
+        "date": "2025-07-21",
+        "description": "File an objection against the tax notice.",
+        "quote": "Die Einspruchsfrist endet am 21.07.2025.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": null,
+    "tax": {
+      "tax_year": 2023,
+      "outcome": "refund",
+      "amount_eur": {
+        "value": 1248.0,
+        "quote": "Erstattungsbetrag 1.248,00 €",
+        "page": 1
+      }
+    }
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 2.191288471221924,
+    "input_tokens": 1368,
+    "output_tokens": 374,
+    "attempts": 1
+  }
+}

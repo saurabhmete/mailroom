@@ -1,0 +1,89 @@
+{
+  "letter_id": "L11_nebenkosten_2seiten",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p2",
+  "extraction": {
+    "doc_type": "utility_statement",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Verwaltung Weber Immobilien GmbH",
+      "quote": "Verwaltung Weber Immobilien GmbH",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-04-10",
+      "quote": "Düsseldorf, 10.04.2025",
+      "page": 1
+    },
+    "summary_en": "This is a utility cost statement for the year 2024 issued by Verwaltung Weber Immobilien GmbH. It shows total costs of 5021.75 EUR and prepayments of 4620.00 EUR, resulting in a balance of 401.75 EUR due by 15.05.2025.",
+    "deadlines": [
+      {
+        "kind": "payment_due",
+        "date": "2025-05-15",
+        "description": "Transfer the additional payment amount to the known account.",
+        "quote": "Bitte überweisen Sie den Nachzahlungsbetrag bis spätestens 15.05.2025 auf das Ihnen bekannte Konto.",
+        "page": 2
+      },
+      {
+        "kind": "objection",
+        "date": "2026-04-10",
+        "description": "Submit any objections against this statement in writing.",
+        "quote": "Einwendungen gegen diese Abrechnung können Sie bis zum 10.04.2026 schriftlich geltend machen.",
+        "page": 2
+      }
+    ],
+    "utility": {
+      "period_start": {
+        "value": "2024-01-01",
+        "quote": "01.01.2024",
+        "page": 1
+      },
+      "period_end": {
+        "value": "2024-12-31",
+        "quote": "31.12.2024",
+        "page": 1
+      },
+      "total_costs_eur": {
+        "value": 5021.75,
+        "quote": "5.021,75 €",
+        "page": 2
+      },
+      "prepayments_eur": {
+        "value": 4620.0,
+        "quote": "4.620,00 €",
+        "page": 2
+      },
+      "balance_eur": {
+        "value": 401.75,
+        "quote": "401,75 €",
+        "page": 2
+      },
+      "line_item_amounts": [
+        1345.6,
+        512.3,
+        287.45,
+        301.1,
+        164.8,
+        58.9,
+        623.4,
+        187.0,
+        402.25,
+        355.7,
+        118.6,
+        276.35,
+        244.9,
+        143.4
+      ]
+    },
+    "health": null,
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 8.530703067779541,
+    "input_tokens": 2477,
+    "output_tokens": 810,
+    "attempts": 1
+  }
+}

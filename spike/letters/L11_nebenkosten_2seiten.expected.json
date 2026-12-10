@@ -8,6 +8,7 @@
     "utility.total_costs_eur": 5021.75,
     "utility.prepayments_eur": 4620.0,
     "utility.balance_eur": 401.75,
+    "utility.balance_direction": "owed",
     "utility.line_item_amounts": [
       58.9,
       118.6,

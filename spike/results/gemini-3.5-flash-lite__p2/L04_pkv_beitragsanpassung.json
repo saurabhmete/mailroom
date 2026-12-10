@@ -1,0 +1,56 @@
+{
+  "letter_id": "L04_pkv_beitragsanpassung",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p2",
+  "extraction": {
+    "doc_type": "health_insurance_premium_change",
+    "doc_type_confidence": 1.0,
+    "sender": {
+      "value": "Alpenschutz Privatversicherung AG",
+      "quote": "Alpenschutz Privatversicherung AG",
+      "page": 1
+    },
+    "letter_date": {
+      "value": "2025-01-05",
+      "quote": "München, 05.01.2025",
+      "page": 1
+    },
+    "summary_en": "This letter from Alpenschutz Privatversicherung AG informs the policyholder about an increase in their health insurance premium due to rising benefit expenditures. The monthly premium changes from 412,80 € to 458,35 € starting March 1, 2025, and the policyholder has the right to cancel the contract by February 28, 2025.",
+    "deadlines": [
+      {
+        "kind": "cancellation",
+        "date": "2025-02-28",
+        "description": "Cancel your contract due to the premium adjustment by this date.",
+        "quote": "Sie können Ihren Vertrag aufgrund der Anpassung bis zum 28.02.2025 kündigen.",
+        "page": 1
+      }
+    ],
+    "utility": null,
+    "health": {
+      "old_rate": {
+        "value": "412,80 €",
+        "quote": "Bisheriger Monatsbeitrag 412,80 €",
+        "page": 1
+      },
+      "new_rate": {
+        "value": "458,35 €",
+        "quote": "Neuer Monatsbeitrag ab 01.03.2025 458,35 €",
+        "page": 1
+      },
+      "effective_date": {
+        "value": "2025-03-01",
+        "quote": "Neuer Monatsbeitrag ab 01.03.2025",
+        "page": 1
+      }
+    },
+    "tax": null
+  },
+  "meta": {
+    "model": "gemini-3.5-flash-lite",
+    "latency_s": 3.404622793197632,
+    "input_tokens": 1368,
+    "output_tokens": 521,
+    "attempts": 1
+  }
+}

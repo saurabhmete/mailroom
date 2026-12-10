@@ -27,3 +27,9 @@
 - **Options:** (A) all pages in one request, (B) one request per page then merge in code.
 - **Choice:** A, capped at 10 pages for v1 (more is rejected and will become `needs_review`). Each image is preceded by a text label "Page i of N", and every quote carries a 1-based `page`. B would force us to re-implement document understanding in the merge step (which page holds the real total, did a table split at a page break).
 - **Consequences:** Cost and latency grow roughly linearly with pages. Very long documents are unsupported until the eval shows chunking is needed. Upload must accept several files forming one document, in order. We measure with synthetic multi-page letters first (L11, L12), real ones later.
+
+## 006: No signed numbers from the model; unsigned amount plus direction (2026-11-16)
+- **Context:** First batch (gemini-3.5-flash-lite, p2): both credit statements (L01, L10) returned `balance_eur` positive although the schema said "negative for a credit". Every other check passed (61/63 fields). The letter prints an unsigned amount beside the word "Guthaben"; applying a sign convention is extra reasoning the model skipped. The tax block (unsigned amount + `outcome`) had passed 4/4.
+- **Options:** (A) keep the signed field and strengthen the description, (B) unsigned amount plus a `balance_direction` enum ("owed" | "credit"), code derives the sign.
+- **Choice:** B, same pattern as the tax block. `UtilityFacts.signed_balance()` returns +owed / -credit, or None when the direction is unknown (never a guess).
+- **Consequences:** The model reports what is printed and which word applies; code owns the arithmetic convention, in line with "LLM extracts facts, code decides". A credit shown as a debt would arm a wrong payment reminder, so direction is scored as its own field. The p2 results stay as the baseline; the schema change is versioned as p3.

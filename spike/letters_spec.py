@@ -3,7 +3,7 @@
 All names, addresses, numbers are invented. `expected` is hand-written ground truth.
 Conventions (also used by schema.py / score.py):
   - dates ISO (YYYY-MM-DD); amounts in EUR as floats
-  - utility balance_eur: positive = tenant owes, negative = credit (Guthaben)
+  - utility balance_eur is unsigned; balance_direction is 'owed' (tenant pays) or 'credit' (Guthaben)
   - tax: outcome refund|payment, amount_eur is always positive
   - deadlines = dates the letter itself states that the reader must act by.
     Dates that are only effective dates / past dates are NOT deadlines.
@@ -49,7 +49,8 @@ LETTERS = [
                 "utility.period_end": "2024-12-31",
                 "utility.total_costs_eur": 2184.60,
                 "utility.prepayments_eur": 2400.00,
-                "utility.balance_eur": -215.40,
+                "utility.balance_eur": 215.40,
+                "utility.balance_direction": "credit",
                 "utility.line_item_amounts": [94.30, 148.90, 205.50, 265.80, 301.50, 356.20, 812.40],
             },
             deadlines=["2026-03-31"],
@@ -87,6 +88,7 @@ LETTERS = [
                 "utility.total_costs_eur": 2890.10,
                 "utility.prepayments_eur": 2640.00,
                 "utility.balance_eur": 250.10,
+                "utility.balance_direction": "owed",
                 "utility.line_item_amounts": [176.40, 288.10, 389.70, 421.00, 512.60, 1102.30],
             },
             deadlines=["2025-02-28"],
@@ -303,7 +305,8 @@ LETTERS = [
                 "utility.period_end": "2024-06-30",
                 "utility.total_costs_eur": 1512.65,
                 "utility.prepayments_eur": 1600.00,
-                "utility.balance_eur": -87.35,
+                "utility.balance_eur": 87.35,
+                "utility.balance_direction": "credit",
                 "utility.line_item_amounts": [61.00, 98.00, 120.00, 200.00, 210.30, 233.15, 590.20],
             },
             deadlines=["2025-06-30"],
@@ -360,6 +363,7 @@ LETTERS += [
                 "utility.total_costs_eur": 5021.75,
                 "utility.prepayments_eur": 4620.00,
                 "utility.balance_eur": 401.75,
+                "utility.balance_direction": "owed",
                 "utility.line_item_amounts": [58.90, 118.60, 143.40, 164.80, 187.00, 244.90, 276.35, 287.45,
                                               301.10, 355.70, 402.25, 512.30, 623.40, 1345.60],
             },

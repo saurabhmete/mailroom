@@ -6,7 +6,8 @@ Design choices (see docs/decisions.md when settled):
   2. Important values are "sourced": value + verbatim quote from the letter.
      The quote lets code check the value really appears in the letter, and lets the UI show it.
   3. Unknown = null. The model must never guess or compute.
-  4. Dates are ISO strings (YYYY-MM-DD), amounts are plain EUR floats. Only features every
+  4. No signed numbers: the model reports an unsigned amount plus a direction enum; code derives the sign
+     (decision 006). Dates are ISO strings (YYYY-MM-DD), amounts are plain EUR floats. Only features every
      provider supports (no unions of types, no $ref tricks beyond simple nested models).
 The field descriptions are sent to the model as part of the schema, so they act as prompt text.
 """
@@ -53,7 +54,16 @@ class UtilityFacts(BaseModel):
     period_end: SourcedDate
     total_costs_eur: SourcedNum
     prepayments_eur: SourcedNum
-    balance_eur: SourcedNum = Field(description="Positive if the tenant owes money, negative if the tenant gets a credit (Guthaben).")
+    balance_eur: SourcedNum = Field(description="The final balance amount exactly as printed, always positive (never a minus sign).")
+    balance_direction: Optional[Literal["owed", "credit"]] = Field(None, description=(
+        "'owed' if the tenant must pay this amount (Nachzahlung, Restbetrag zu Ihren Lasten); "
+        "'credit' if the tenant gets money back (Guthaben, Erstattung zu Ihren Gunsten)."))
+
+    def signed_balance(self) -> Optional[float]:
+        """Code, not the model, decides the sign: positive = tenant owes, negative = credit."""
+        if self.balance_eur.value is None or self.balance_direction is None:
+            return None
+        return self.balance_eur.value if self.balance_direction == "owed" else -self.balance_eur.value
     line_item_amounts: list[float] = Field(description="Amount of every individual cost line on ALL pages, excluding totals, prepayments and balance.")
 
 
