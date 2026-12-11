@@ -56,3 +56,29 @@ class GeminiProvider:
         u = resp.usage_metadata
         return extraction, CallMeta(self.config.model, time.time() - t0,
                                     getattr(u, "prompt_token_count", None), getattr(u, "candidates_token_count", None))
+
+    def translate(self, text: str, language: str) -> tuple[str, CallMeta]:
+        from google.genai import errors, types
+
+        cfg = types.GenerateContentConfig(
+            system_instruction=("You translate short English summaries of German letters. Output only the translation, "
+                                "in plain sentences, keeping amounts, dates, names and numbers exactly as written."),
+            temperature=0)
+        t0 = time.time()
+        try:
+            resp = self.client.models.generate_content(
+                model=self.config.model, contents=f"Translate into {language}:\n\n{text}", config=cfg)
+        except errors.ServerError as e:
+            raise ProviderBusy(f"Gemini server error {e.code}") from e
+        except errors.ClientError as e:
+            if e.code == 429:
+                raise ProviderBusy("Gemini rate limit (429)") from e
+            raise ProviderError(f"Gemini rejected the request ({e.code})") from e
+        except Exception as e:
+            raise ProviderBusy(f"network problem: {type(e).__name__}") from e
+        answer = (resp.text or "").strip()
+        if not answer:
+            raise ProviderError("the model returned an empty translation")
+        u = resp.usage_metadata
+        return answer, CallMeta(self.config.model, time.time() - t0,
+                                getattr(u, "prompt_token_count", None), getattr(u, "candidates_token_count", None))

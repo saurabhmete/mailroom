@@ -78,6 +78,8 @@ class Document(Base):
     prompt_version: Mapped[str | None] = mapped_column(String(20))
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
+    # Cached translations of the English summary: {"hi": {"for": <hash of the English text>, "text": "..."}} (decision 022)
+    summaries: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)   # last failure reason, shown to the user when status == failed
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -232,6 +234,7 @@ class User(Base):
              values_callable=lambda e: [m.value for m in e]),
         nullable=False, default=UserRole.USER, server_default=UserRole.USER.value)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    language: Mapped[str] = mapped_column(String(5), nullable=False, default="en", server_default="en")   # summary language
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

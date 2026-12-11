@@ -102,7 +102,7 @@ curl 'localhost:8200/notifications?unread=true'          # what the portal shows
 
 ## The web app
 
-A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Screens: sign-in and forced password change; the inbox; adding a letter from the phone camera (or sharing photos into the app); the review screen (check what was read against the letter, see the deadline engine's verdict, confirm or reopen); what is due; alerts with an unread badge; settings; and, for administrators, people, activity and system status. It is an installable app (PWA): on an https address, use the browser menu's "Add to Home screen" (or Settings > Install), and on Android you can share photos from the gallery straight to Mailroom. Letters are never stored on the device: offline, the app opens and says it cannot reach the server.
+A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Screens: sign-in and forced password change; the inbox; adding a letter from the phone camera (or sharing photos into the app); the review screen (check what was read against the letter, see the deadline engine's verdict, confirm or reopen); what is due; alerts with an unread badge; a cost history (yearly or monthly bars per category, from confirmed utility statements, tax notices and health-insurance changes, each figure linked to its letter); settings (including the language summaries are translated into: English, German, Hindi or Marathi); and, for administrators, people, activity and system status. It is an installable app (PWA): on an https address, use the browser menu's "Add to Home screen" (or Settings > Install), and on Android you can share photos from the gallery straight to Mailroom. Letters are never stored on the device: offline, the app opens and says it cannot reach the server.
 
 ```bash
 cd frontend
@@ -181,10 +181,12 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 - **Installing and offline start-up need https** (or localhost). Over a plain-http address the app works but cannot be installed.
 - **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
 - **One provider** (Gemini). Others are designed for, not built.
-- **Files are stored unencrypted** on the host's disk. Encryption at rest and backups are planned for a later milestone.
-- A worker that crashes mid-job leaves its document in `processing`; recovery is planned (M5).
+- **Encryption at rest covers the page files and database dumps, not the database itself** (extracted facts, summaries, names): see "Encryption at rest". The key sits on the same machine. Backups are on the same disk unless you copy them elsewhere.
+- A worker that dies mid-job leaves its letter waiting for up to ~25 minutes; then it is queued again, and after three lost jobs it is marked failed (decision 017).
+- **Duplicate detection** only catches the same files sent twice, not a new photo of the same paper.
+- **Cost categories** come from a small German keyword table; unfamiliar cost lines land in "Other costs". Consumption (e.g. heating kWh) is not extracted. Translated summaries are machine translations of the English summary and can contain mistakes.
 - Letters are sent to a third-party LLM API. Read your provider's data-use terms before uploading anything real.
 
 ## Roadmap
 
-Before real use: hardening (HTTPS, stalled-job recovery, backups, encryption at rest) · M4 more document types, cost history · M5 hardening, deployment on the Pi, backups · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.
+Done: M0-M3, the web app, accounts and isolation, stalled-job recovery, backups with a tested restore, encryption of page files, duplicate detection, M4 (cost history, translated summaries). Before real use, still open: HTTPS (needs shell access on the Pi), a provider cleared for real letters, optional two-factor sign-in, an off-device encrypted backup copy · M5 deployment polish · M6 evaluation harness, model comparison, write-up. Details: [`docs/idea.md`](docs/idea.md) section 13.

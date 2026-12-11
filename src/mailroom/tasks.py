@@ -45,6 +45,30 @@ def _run(document_id: uuid.UUID, final_attempt: bool) -> None:
                                   document_id, final_attempt=final_attempt)
 
 
+@app.task(name="translate_summary", pass_context=True, retry=RetryStrategy(max_attempts=3, wait=30))
+async def translate_summary(context, document_id: str, language: str) -> None:
+    """Translate one letter's English summary (decision 022). Temporary provider problems are retried; a permanent
+    one is logged and the job ends (the screen then offers the button again)."""
+    await asyncio.to_thread(_translate, uuid.UUID(document_id), language)
+
+
+def _translate(document_id: uuid.UUID, language: str) -> None:
+    from sqlalchemy.orm import sessionmaker
+
+    from mailroom.config import get_settings
+    from mailroom.db import get_engine
+    from mailroom.extraction.factory import build_provider
+    from mailroom.extraction.provider import ProviderError
+    from mailroom.translation import translate_summary as run
+
+    with sessionmaker(get_engine(), expire_on_commit=False)() as session:
+        try:
+            run(session, build_provider(get_settings()), document_id, language)
+        except ProviderError as e:
+            session.rollback()
+            log.warning("translation of document %s to %s failed: %s", document_id, language, e)
+
+
 @app.periodic(cron="*/5 * * * *")
 @app.task(name="send_due_reminders", queueing_lock="send_due_reminders")
 async def send_due_reminders(timestamp: int) -> None:

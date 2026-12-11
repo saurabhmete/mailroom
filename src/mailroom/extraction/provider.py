@@ -42,6 +42,10 @@ class Provider(Protocol):
         """pages: raw image bytes in reading order."""
         ...
 
+    def translate(self, text: str, language: str) -> tuple[str, CallMeta]:
+        """Translate a short English text (a letter summary) into `language` (an English name such as 'Hindi')."""
+        ...
+
 
 def prepare_image(data: bytes) -> bytes:
     # Phone cameras often store a sideways picture plus an EXIF "rotate me" flag. Browsers honour the flag; this

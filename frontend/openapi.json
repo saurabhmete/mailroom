@@ -360,6 +360,14 @@
           "status": {
             "$ref": "#/components/schemas/DocumentStatus"
           },
+          "summary_translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Summary Translations",
+            "type": "object"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -1017,6 +1025,14 @@
           },
           "status": {
             "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "summary_translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Summary Translations",
+            "type": "object"
           },
           "updated_at": {
             "format": "date-time",
@@ -1899,18 +1915,58 @@
         "title": "TemporaryPasswordOut",
         "type": "object"
       },
-      "UpdateMeIn": {
+      "TranslateIn": {
         "properties": {
-          "display_name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Display Name",
+          "language": {
+            "enum": [
+              "de",
+              "hi",
+              "mr"
+            ],
+            "title": "Language",
             "type": "string"
           }
         },
         "required": [
-          "display_name"
+          "language"
         ],
+        "title": "TranslateIn",
+        "type": "object"
+      },
+      "UpdateMeIn": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de",
+                  "hi",
+                  "mr"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Language for translated letter summaries.",
+            "title": "Language"
+          }
+        },
         "title": "UpdateMeIn",
         "type": "object"
       },
@@ -1965,6 +2021,10 @@
             "title": "Id",
             "type": "string"
           },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
           "must_change_password": {
             "title": "Must Change Password",
             "type": "boolean"
@@ -1982,6 +2042,7 @@
           "username",
           "display_name",
           "role",
+          "language",
           "must_change_password"
         ],
         "title": "UserOut",
@@ -2532,7 +2593,7 @@
         ]
       },
       "patch": {
-        "description": "Change how your name is shown. (Username, role and active status are changed by an administrator.)",
+        "description": "Change how your name is shown and which language summaries are translated into. (Username, role and active\nstatus are changed by an administrator.)",
         "operationId": "update_me_auth_me_patch",
         "requestBody": {
           "content": {
@@ -3639,6 +3700,60 @@
           }
         },
         "summary": "Save Review",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/documents/{document_id}/summary-translation": {
+      "post": {
+        "description": "Ask for the English summary in another language. The worker translates it (a text-only call that never sees the\nletter) and stores it; poll the document until `summary_translations` has the language. Already stored: nothing is\nqueued. The same safety rule as extraction applies: a real letter's summary goes only to a provider cleared for it.",
+        "operationId": "request_summary_translation_documents__document_id__summary_translation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Summary Translation",
         "tags": [
           "documents"
         ]

@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from mailroom import security
@@ -30,7 +30,14 @@ class ChangePasswordIn(BaseModel):
 
 
 class UpdateMeIn(BaseModel):
-    display_name: str = Field(min_length=1, max_length=100)
+    display_name: str | None = Field(None, min_length=1, max_length=100)
+    language: Literal["en", "de", "hi", "mr"] | None = Field(None, description="Language for translated letter summaries.")
+
+    @model_validator(mode="after")
+    def _something_to_change(self):
+        if self.display_name is None and self.language is None:
+            raise ValueError("send display_name and/or language")
+        return self
 
 
 class UserOut(BaseModel):
@@ -39,6 +46,7 @@ class UserOut(BaseModel):
     username: str
     display_name: str
     role: UserRole
+    language: str
     must_change_password: bool
 
 
@@ -91,11 +99,15 @@ def update_me(
     user: Annotated[User, Depends(active_user)],
     session: Annotated[Session, Depends(get_session)],
 ) -> User:
-    """Change how your name is shown. (Username, role and active status are changed by an administrator.)"""
-    name = body.display_name.strip()
-    if not name:
-        raise HTTPException(422, "the name cannot be empty")
-    user.display_name = name
+    """Change how your name is shown and which language summaries are translated into. (Username, role and active
+    status are changed by an administrator.)"""
+    if body.display_name is not None:
+        name = body.display_name.strip()
+        if not name:
+            raise HTTPException(422, "the name cannot be empty")
+        user.display_name = name
+    if body.language is not None:
+        user.language = body.language
     session.commit()
     return user
 

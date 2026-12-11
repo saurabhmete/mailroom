@@ -80,7 +80,7 @@ def test_login_sets_a_hardened_cookie_and_returns_the_user(client, alice):
     r = login(client)
     assert r.status_code == 200
     assert r.json() == {"id": str(alice.id), "username": "alice", "display_name": "Alice A.", "role": "user",
-                        "must_change_password": False}
+                        "language": "en", "must_change_password": False}
     cookie = r.headers["set-cookie"].lower()
     assert "mailroom_session=" in cookie and "httponly" in cookie and "samesite=lax" in cookie and "secure" not in cookie
     assert "max-age=2592000" in cookie                           # 30 days

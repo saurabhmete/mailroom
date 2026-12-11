@@ -200,7 +200,8 @@ export interface paths {
         head?: never;
         /**
          * Update Me
-         * @description Change how your name is shown. (Username, role and active status are changed by an administrator.)
+         * @description Change how your name is shown and which language summaries are translated into. (Username, role and active
+         *     status are changed by an administrator.)
          */
         patch: operations["update_me_auth_me_patch"];
         trace?: never;
@@ -546,6 +547,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/{document_id}/summary-translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Summary Translation
+         * @description Ask for the English summary in another language. The worker translates it (a text-only call that never sees the
+         *     letter) and stores it; poll the document until `summary_translations` has the language. Already stored: nothing is
+         *     queued. The same safety rule as extraction applies: a real letter's summary goes only to a provider cleared for it.
+         */
+        post: operations["request_summary_translation_documents__document_id__summary_translation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -818,6 +841,13 @@ export interface components {
             sender: string | null;
             status: components["schemas"]["DocumentStatus"];
             /**
+             * Summary Translations
+             * @default {}
+             */
+            summary_translations: {
+                [key: string]: string;
+            };
+            /**
              * Updated At
              * Format: date-time
              */
@@ -1057,6 +1087,13 @@ export interface components {
             /** Sender */
             sender: string | null;
             status: components["schemas"]["DocumentStatus"];
+            /**
+             * Summary Translations
+             * @default {}
+             */
+            summary_translations: {
+                [key: string]: string;
+            };
             /**
              * Updated At
              * Format: date-time
@@ -1392,10 +1429,23 @@ export interface components {
             /** Temporary Password */
             temporary_password: string;
         };
+        /** TranslateIn */
+        TranslateIn: {
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "de" | "hi" | "mr";
+        };
         /** UpdateMeIn */
         UpdateMeIn: {
             /** Display Name */
-            display_name: string;
+            display_name?: string | null;
+            /**
+             * Language
+             * @description Language for translated letter summaries.
+             */
+            language?: ("en" | "de" | "hi" | "mr") | null;
         };
         /** UpdateUserIn */
         UpdateUserIn: {
@@ -1414,6 +1464,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Language */
+            language: string;
             /** Must Change Password */
             must_change_password: boolean;
             role: components["schemas"]["UserRole"];
@@ -2436,6 +2488,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_summary_translation_documents__document_id__summary_translation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

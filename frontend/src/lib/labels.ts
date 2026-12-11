@@ -136,3 +136,6 @@ export const costCategoryLabel = (category: string) => COST_CATEGORY_LABEL[categ
 export function formatEuro(amount: number): string {
   return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount);
 }
+
+export const LANGUAGE_NAME: Record<string, string> = { en: "English", de: "Deutsch (German)", hi: "हिन्दी (Hindi)", mr: "मराठी (Marathi)" };
+export const languageName = (code: string) => (LANGUAGE_NAME[code] ?? code).replace(/^.*\((.*)\)$/, "$1");

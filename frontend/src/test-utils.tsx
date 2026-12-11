@@ -10,7 +10,7 @@ type Handler = (request: Request) => Response | Promise<Response>;
 export const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { headers: { "content-type": "application/json" }, ...init });
 
-export const USER = { id: "u1", username: "maria", display_name: "Maria K.", role: "user", must_change_password: false };
+export const USER = { id: "u1", username: "maria", display_name: "Maria K.", role: "user", language: "en", must_change_password: false };
 export const ADMIN = { ...USER, id: "u2", username: "boss", display_name: "Boss", role: "admin" };
 
 /** Replace fetch with a table of "METHOD /path" -> handler. Unlisted calls fail loudly, so a screen cannot quietly

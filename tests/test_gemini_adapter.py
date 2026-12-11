@@ -86,3 +86,20 @@ def test_phone_photos_with_an_exif_rotation_are_sent_upright():
     out = Image.open(io.BytesIO(prepare_image(buf.getvalue())))
     assert out.height > out.width
     assert prepare_image(jpeg()) and Image.open(io.BytesIO(prepare_image(jpeg()))).size == (40, 40)     # plain images unchanged
+
+
+def test_translate_sends_only_the_text_and_returns_the_answer(provider, monkeypatch):
+    resp = SimpleNamespace(text="  Ein Brief.  ", usage_metadata=SimpleNamespace(prompt_token_count=5, candidates_token_count=2))
+    seen = stub(provider, monkeypatch, result=resp)
+    text, meta = provider.translate("A letter.", "German")
+    assert text == "Ein Brief." and (meta.input_tokens, meta.output_tokens) == (5, 2)
+    assert isinstance(seen["contents"], str) and "German" in seen["contents"] and "A letter." in seen["contents"]   # no images
+
+
+def test_translate_errors_follow_the_same_rules(provider, monkeypatch):
+    stub(provider, monkeypatch, raises=errors.ServerError(503, {"error": {"message": "x"}}))
+    with pytest.raises(ProviderBusy):
+        provider.translate("A letter.", "Hindi")
+    stub(provider, monkeypatch, result=SimpleNamespace(text="  ", usage_metadata=None))
+    with pytest.raises(ProviderError):
+        provider.translate("A letter.", "Hindi")

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api, type components } from "../api/client";
 import { StatusPill } from "../components/StatusPill";
+import { SummaryTranslation } from "../components/SummaryTranslation";
 import { Alert, Button, Card, Spinner } from "../components/ui";
 import { Confirmed } from "./Confirmed";
 import { Review } from "./Review";
@@ -128,6 +129,7 @@ export function Letter() {
           <p>{summary}</p>
         </Card>
       )}
+      {!reviewing && summary && doc.status !== "confirmed" && <SummaryTranslation doc={doc} />}
 
       {!reviewing && (
         <section aria-label="Pages">

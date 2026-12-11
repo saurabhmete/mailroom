@@ -66,3 +66,17 @@ it("can back out of signing out everywhere", async () => {
   expect(screen.getByRole("button", { name: "Sign out on all devices" })).toBeInTheDocument();
   expect(callsTo(fetchMock, "POST /auth/logout-all")).toHaveLength(0);
 });
+
+it("saves the language summaries are translated into", async () => {
+  const fetchMock = mockApi({
+    "GET /auth/me": () => json(USER),
+    "GET /notifications": () => json({ items: [], unread_count: 0 }),
+    "GET /meta": () => json({ max_pages: 10, max_upload_bytes: 1000, provider_allows_real_letters: false }),
+    "PATCH /auth/me": () => json({ ...USER, language: "hi" }),
+  });
+  renderApp("/settings");
+  await userEvent.selectOptions(await screen.findByLabelText("Translate letter summaries into"), "hi");
+  await waitFor(() => expect(callsTo(fetchMock, "PATCH /auth/me")).toHaveLength(1));
+  expect(await callsTo(fetchMock, "PATCH /auth/me")[0]![0].clone().json()).toEqual({ language: "hi" });
+  expect(await screen.findByLabelText("Translate letter summaries into")).toHaveValue("hi");
+});

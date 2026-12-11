@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, type components } from "../api/client";
+import { SummaryTranslation } from "../components/SummaryTranslation";
 import { Alert, Button, Card } from "../components/ui";
 import { parseExtraction } from "../lib/extraction";
 import { KIND_LABEL, WARNING_TEXT, formatDate, isPast } from "../lib/labels";
@@ -50,6 +51,7 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
           <p>{facts.summary_en}</p>
         </Card>
       )}
+      {facts?.summary_en && <SummaryTranslation doc={doc} />}
 
       {facts?.utility && (
         <Card>

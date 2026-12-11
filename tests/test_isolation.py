@@ -80,6 +80,7 @@ OBJECT_CASES = [
     ("post", "/documents/{document_id}/deadline-preview", EXTRACTION),
     ("post", "/documents/{document_id}/confirm", None),
     ("post", "/documents/{document_id}/reopen", None),
+    ("post", "/documents/{document_id}/summary-translation", {"language": "hi"}),
     ("post", "/documents/{failed_id}/retry", None),
     ("get", "/deadlines/{deadline_id}", None),
     ("post", "/deadlines/{deadline_id}/done", None),

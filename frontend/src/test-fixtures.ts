@@ -49,6 +49,7 @@ export const doc = (over: Record<string, unknown> = {}) => ({
     { page_number: 2, content_type: "image/jpeg", byte_size: 10, url: "/documents/d1/pages/2" },
   ],
   deadlines: [],
+  summary_translations: {},
   ...over,
 });
 

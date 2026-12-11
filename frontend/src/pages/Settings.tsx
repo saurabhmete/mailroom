@@ -5,7 +5,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, detailOf, type Me } from "../api/client";
 import { useMe } from "../auth";
 import { isInstalled, useInstallPrompt } from "../lib/pwa";
-import { Alert, Button, Card, Field } from "../components/ui";
+import { Alert, Button, Card, Field, Select } from "../components/ui";
+import { LANGUAGE_NAME } from "../lib/labels";
 
 export function Settings() {
   const { data: me } = useMe();
@@ -32,6 +33,15 @@ export function Settings() {
       queryClient.setQueryData<Me | null>(["me"], updated);
       setName(null);
     },
+  });
+
+  const chooseLanguage = useMutation({
+    mutationFn: async (language: "en" | "de" | "hi" | "mr") => {
+      const { data, error } = await api.PATCH("/auth/me", { body: { language } });
+      if (!data) throw new Error(detailOf(error) ?? "Could not save the language.");
+      return data;
+    },
+    onSuccess: (updated) => queryClient.setQueryData<Me | null>(["me"], updated),
   });
 
   /** Whatever way the session ends, nothing from this person may stay in memory for the next one. */
@@ -62,6 +72,23 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Settings</h1>
+
+      <Card className="space-y-3">
+        <h2 className="font-semibold">Summary language</h2>
+        <Select
+          label="Translate letter summaries into"
+          value={me?.language ?? "en"}
+          onChange={(e) => chooseLanguage.mutate(e.target.value as "en" | "de" | "hi" | "mr")}
+          hint="Summaries are written in English first. In another language, each letter shows a button that translates its summary (only the short summary is sent, never the letter). The translation can contain mistakes."
+        >
+          {Object.entries(LANGUAGE_NAME).map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </Select>
+        {chooseLanguage.isError && <Alert>{chooseLanguage.error.message}</Alert>}
+      </Card>
 
       <Card>
         <form onSubmit={saveName} className="space-y-3">

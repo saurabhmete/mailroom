@@ -3,7 +3,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from mailroom.tasks import process_document
+from mailroom.tasks import process_document, translate_summary
 
 
 def enqueue_process_document(session: Session, document_id: uuid.UUID) -> None:
@@ -14,3 +14,10 @@ def enqueue_process_document(session: Session, document_id: uuid.UUID) -> None:
     visible to workers only when the session commits, and disappears if the session rolls back."""
     raw = session.connection().connection.driver_connection
     process_document.configure(connection=raw).defer(document_id=str(document_id))
+
+
+def enqueue_translate_summary(session: Session, document_id: uuid.UUID, language: str) -> None:
+    """Same transactional enqueue as above. Repeated clicks may queue it twice; the second run finds the stored
+    translation and does nothing."""
+    raw = session.connection().connection.driver_connection
+    translate_summary.configure(connection=raw).defer(document_id=str(document_id), language=language)

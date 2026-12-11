@@ -18,10 +18,11 @@ from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
 from mailroom.deadlines import derive_deadlines
 from mailroom.extraction.schema import Extraction
-from mailroom.jobs import enqueue_process_document
+from mailroom.jobs import enqueue_process_document, enqueue_translate_summary
 from mailroom.models import Deadline, Document, DocumentStatus, Notification, Page, User
 from mailroom.ownership import get_owned_document, owned_documents
 from mailroom.storage import InvalidImage, Storage, StorageLocked, sniff_image
+from mailroom.translation import current_translations, source_summary
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"], dependencies=[Depends(active_user)])
@@ -75,6 +76,7 @@ class DocumentDetail(DocumentSummary):
     output_tokens: int | None
     pages: list[PageInfo]
     deadlines: list[DeadlineOut]          # created when the document is confirmed; empty before
+    summary_translations: dict[str, str] = {}   # language code -> the English summary translated (cached, decision 022)
 
 
 class DroppedOut(BaseModel):
@@ -113,7 +115,8 @@ def detail(doc: Document) -> DocumentDetail:
         prompt_version=doc.prompt_version, input_tokens=doc.input_tokens, output_tokens=doc.output_tokens,
         pages=[PageInfo(page_number=p.page_number, content_type=p.content_type, byte_size=p.byte_size,
                         url=f"/documents/{doc.id}/pages/{p.page_number}") for p in doc.pages],
-        deadlines=[DeadlineOut.model_validate(x) for x in doc.deadlines])
+        deadlines=[DeadlineOut.model_validate(x) for x in doc.deadlines],
+        summary_translations=current_translations(doc))
 
 
 def read_limited(upload: UploadFile, limit: int) -> bytes:
@@ -265,6 +268,29 @@ def retry_document(document_id: uuid.UUID, session: Annotated[Session, Depends(g
         raise HTTPException(409, f"only failed documents can be retried (this one is {doc.status.value})")
     enqueue_process_document(session, doc.id)
     session.commit()
+    return detail(doc)
+
+
+class TranslateIn(BaseModel):
+    language: Literal["de", "hi", "mr"]
+
+
+@router.post("/{document_id}/summary-translation", status_code=202, response_model=DocumentDetail)
+def request_summary_translation(
+    document_id: uuid.UUID, body: TranslateIn, session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(active_user)], settings: Annotated[Settings, Depends(get_settings)],
+) -> DocumentDetail:
+    """Ask for the English summary in another language. The worker translates it (a text-only call that never sees the
+    letter) and stores it; poll the document until `summary_translations` has the language. Already stored: nothing is
+    queued. The same safety rule as extraction applies: a real letter's summary goes only to a provider cleared for it."""
+    doc = get_owned_document(session, user, document_id, lock=True)
+    if source_summary(doc) is None:
+        raise HTTPException(409, "this letter has no summary yet")
+    if not doc.is_synthetic and not settings.provider_allows_real_letters:
+        raise HTTPException(409, "this server is not set up to send real letters to a provider, so it cannot translate")
+    if body.language not in current_translations(doc):
+        enqueue_translate_summary(session, doc.id, body.language)
+        session.commit()
     return detail(doc)
 
 
