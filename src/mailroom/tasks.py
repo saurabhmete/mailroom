@@ -41,7 +41,7 @@ def _run(document_id: uuid.UUID, final_attempt: bool) -> None:
 
     settings = get_settings()
     with sessionmaker(get_engine(), expire_on_commit=False)() as session:
-        pipeline.process_document(session, Storage(settings.storage_root), build_provider(settings),
+        pipeline.process_document(session, Storage.from_settings(settings), build_provider(settings),
                                   document_id, final_attempt=final_attempt)
 
 

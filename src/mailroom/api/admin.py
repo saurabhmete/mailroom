@@ -199,7 +199,7 @@ def delete_account(
     session.execute(delete(User).where(User.id == user.id))        # the database cascades to documents, pages, deadlines, ...
     audit(session, "user_deleted", actor=admin, target=username, detail=f"documents={len(document_ids)}")
     session.commit()
-    storage = Storage(settings.storage_root)
+    storage = Storage.from_settings(settings)
     for doc_id in document_ids:                                    # files last: a failed commit must not lose any
         storage.remove_document(doc_id)
 

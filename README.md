@@ -113,10 +113,18 @@ python ../scripts/export_openapi.py && npm run gen:api     # after any API chang
 python ../scripts/make_icons.py                           # redraws the app icons
 ```
 
+## Encryption at rest
+
+Set `MAILROOM_STORAGE_KEY` (generate one with `docker compose exec api python -m mailroom generate-storage-key`) and uploaded
+pages and their thumbnails are stored encrypted (AES-256-GCM). `python -m mailroom encrypt-storage` converts files stored
+earlier. The key lives in the server's `.env`, so this protects a copied backup or disk image, not someone logged in to the
+running machine; the database (extracted facts, summaries) is **not** encrypted by the app, only full-disk encryption does
+that. **Keep a copy of the key somewhere else: without it the pages cannot be read.**
+
 ## Backups
 
 ```bash
-scripts/backup.sh          # database dump + page files + checksums -> ~/mailroom-backups/<timestamp>/
+scripts/backup.sh          # encrypted database dump + page files + checksums -> ~/mailroom-backups/<timestamp>/
 scripts/restore_test.sh    # restores the newest backup into a throwaway database and verifies it
 ```
 

@@ -4,7 +4,7 @@ stored here; they stay in files/env vars outside the repo (decision 004)."""
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     docs_enabled: bool = True                   # /docs and /openapi.json; switch off for a public deployment with a frontend
     frontend_dir: Path | None = None            # built web app to serve under /app/ (the Docker image sets this)
     storage_root: Path = Path("data/storage")     # uploaded pages live here; Compose mounts a volume (MAILROOM_STORAGE_ROOT)
+    storage_key: SecretStr = SecretStr("")        # base64 AES-256 key; empty = page files stay unencrypted (decision 020)
     max_upload_bytes: int = 15 * 1024 * 1024      # per file; a 12 MP phone photo is about 3-6 MB
     max_pages: int = 10                           # decision 005
 
@@ -54,6 +55,14 @@ class Settings(BaseSettings):
     db_name: str = "mailroom"
     db_user: str = "mailroom"
     db_password: SecretStr = SecretStr("")   # SecretStr: printing or logging the settings shows ********
+
+    @field_validator("storage_key")
+    @classmethod
+    def _storage_key_is_valid(cls, v: SecretStr) -> SecretStr:
+        from mailroom.storage import parse_key
+        if v.get_secret_value():
+            parse_key(v.get_secret_value())      # a malformed key stops the server at startup, not at the first upload
+        return v
 
     @property
     def psycopg_dsn(self) -> str:

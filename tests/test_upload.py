@@ -149,9 +149,10 @@ def test_same_pages_twice_are_refused_with_the_existing_letter(client, session):
 def test_duplicate_leaves_no_files_and_no_job(client, session, tmp_path):
     client.post("/documents", files=files(image_bytes()))
     before = sorted(p.name for p in tmp_path.rglob("*") if p.is_file())
+    jobs_before = count(session, "procrastinate_jobs")      # other tests may have left finished jobs behind
     client.post("/documents", files=files(image_bytes()))
     assert sorted(p.name for p in tmp_path.rglob("*") if p.is_file()) == before
-    assert count(session, "procrastinate_jobs") == 1
+    assert count(session, "procrastinate_jobs") == jobs_before
 
 
 def test_duplicate_can_be_uploaded_on_purpose(client, session):

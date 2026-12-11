@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from mailroom.extraction.provider import Provider, ProviderBusy, ProviderError
 from mailroom.models import Document, DocumentStatus
-from mailroom.storage import Storage
+from mailroom.storage import Storage, StorageLocked
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ def process_document(session: Session, storage: Storage, provider: Provider, doc
         return
 
     try:
-        pages = [storage.open_path(p.storage_path).read_bytes() for p in doc.pages]
+        pages = [storage.read_page(p.storage_path) for p in doc.pages]
         extraction, meta = provider.extract(pages)
     except ProviderBusy as e:
         if final_attempt:
@@ -57,7 +57,7 @@ def process_document(session: Session, storage: Storage, provider: Provider, doc
             return
         session.rollback()          # release the row lock; status stays 'processing' for the retry
         raise
-    except (ProviderError, OSError) as e:
+    except (ProviderError, OSError, StorageLocked) as e:
         _fail(session, doc, f"{type(e).__name__}: {e}")
         return
 

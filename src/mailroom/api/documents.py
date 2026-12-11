@@ -1,11 +1,10 @@
 import logging
 import uuid
 from datetime import UTC, date, datetime
-from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
@@ -21,7 +20,7 @@ from mailroom.extraction.schema import Extraction
 from mailroom.jobs import enqueue_process_document
 from mailroom.models import Deadline, Document, DocumentStatus, Notification, Page, User
 from mailroom.ownership import get_owned_document, owned_documents
-from mailroom.storage import InvalidImage, Storage, sniff_image
+from mailroom.storage import InvalidImage, Storage, StorageLocked, sniff_image
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"], dependencies=[Depends(active_user)])
@@ -150,7 +149,7 @@ def upload_document(
     """One letter = one request. The files are its pages, in order (first file = page 1)."""
     if not 1 <= len(files) <= settings.max_pages:
         raise HTTPException(422, f"a letter must have between 1 and {settings.max_pages} pages")
-    storage = Storage(settings.storage_root)
+    storage = Storage.from_settings(settings)
     doc_id = uuid.uuid4()          # generated here so file paths are known before the row exists
     try:
         pages = []
@@ -204,26 +203,26 @@ def get_document(document_id: uuid.UUID, session: Annotated[Session, Depends(get
 
 
 def _page_file(session: Session, user: User, settings: Settings, document_id: uuid.UUID, page_number: int,
-               size: str | None = None) -> tuple[Page, Path]:
-    """The stored image of one page of one of the caller's documents (full size, or a thumbnail). The path comes from
-    our database, never from the request, and is checked to stay inside the storage root."""
+               size: str | None = None) -> tuple[Page, bytes]:
+    """The stored image of one page of one of the caller's documents (full size, or a thumbnail), decrypted. The path
+    comes from our database, never from the request, and is checked to stay inside the storage root."""
     doc = get_owned_document(session, user, document_id)
     page = next((p for p in doc.pages if p.page_number == page_number), None)
     if page is None:
         raise HTTPException(404, "page not found")
-    storage = Storage(settings.storage_root)
+    storage = Storage.from_settings(settings)
     try:
-        path = storage.thumbnail(page.storage_path, size) if size else storage.open_path(page.storage_path)
+        data = storage.thumbnail_bytes(page.storage_path, size) if size else storage.read_page(page.storage_path)
     except ValueError:
         log.error("page %s of document %s points outside the storage root", page_number, document_id)
         raise HTTPException(404, "page not found") from None
+    except StorageLocked as e:
+        log.error("cannot decrypt document %s page %s: %s", document_id, page_number, e)
+        raise HTTPException(503, "stored pages cannot be decrypted: check the storage key") from None
     except (FileNotFoundError, OSError):
         log.error("page file missing or unreadable: document %s page %s", document_id, page_number)
         raise HTTPException(404, "page file missing") from None
-    if not path.is_file():
-        log.error("page file missing: document %s page %s", document_id, page_number)
-        raise HTTPException(404, "page file missing")
-    return page, path
+    return page, data
 
 
 _PRIVATE_IMAGE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}   # letters are private
@@ -235,10 +234,10 @@ def get_page(
     session: Annotated[Session, Depends(get_session)],
     user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
-) -> FileResponse:
+) -> Response:
     """The stored page image, as uploaded."""
-    page, path = _page_file(session, user, settings, document_id, page_number)
-    return FileResponse(path, media_type=page.content_type, headers=_PRIVATE_IMAGE)
+    page, data = _page_file(session, user, settings, document_id, page_number)
+    return Response(data, media_type=page.content_type, headers=_PRIVATE_IMAGE)
 
 
 @router.get("/{document_id}/pages/{page_number}/thumbnail")
@@ -248,10 +247,10 @@ def get_thumbnail(
     user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
     size: Annotated[Literal["s", "m"], Query(description="s = 240 px, m = 720 px (longest side)")] = "s",
-) -> FileResponse:
+) -> Response:
     """A small JPEG of the page, for lists and previews, so they do not download full phone photos."""
-    _, path = _page_file(session, user, settings, document_id, page_number, size)
-    return FileResponse(path, media_type="image/jpeg", headers=_PRIVATE_IMAGE)
+    _, data = _page_file(session, user, settings, document_id, page_number, size)
+    return Response(data, media_type="image/jpeg", headers=_PRIVATE_IMAGE)
 
 
 @router.post("/{document_id}/retry", status_code=202, response_model=DocumentDetail)
@@ -371,4 +370,4 @@ def delete_document(document_id: uuid.UUID, session: Annotated[Session, Depends(
     session.execute(delete(Notification).where(Notification.deadline_id.in_(deadline_ids)))   # their text would otherwise stay
     session.delete(doc)                                  # pages, deadlines and reminders follow by cascade
     session.commit()
-    Storage(settings.storage_root).remove_document(document_id)
+    Storage.from_settings(settings).remove_document(document_id)

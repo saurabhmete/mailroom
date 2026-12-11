@@ -74,6 +74,53 @@ def reset_password(username: str) -> int:
     return 0
 
 
+def generate_storage_key() -> int:
+    from mailroom.storage import generate_key
+    print(generate_key())
+    print("# put this in the server's environment as MAILROOM_STORAGE_KEY and KEEP A COPY somewhere else: "
+          "without it the stored pages cannot be read.", file=sys.stderr)
+    return 0
+
+
+def encrypt_storage() -> int:
+    from mailroom.config import get_settings
+    from mailroom.storage import Storage, StorageLocked
+    storage = Storage.from_settings(get_settings())
+    try:
+        done = storage.encrypt_existing()
+    except StorageLocked:
+        print("error: set MAILROOM_STORAGE_KEY first (python -m mailroom generate-storage-key)", file=sys.stderr)
+        return 1
+    print(f"encrypted {done} page file(s); {len(storage.plaintext_pages())} plain file(s) remain")
+    return 0
+
+
+def verify_storage(directory: str) -> int:
+    """Check that every page the database lists exists under `directory`, decrypts, and matches its recorded SHA-256.
+    Used by scripts/restore_test.sh on a restored copy, so a backup that cannot be read back is found early."""
+    import hashlib
+    from pathlib import Path
+
+    from mailroom.config import get_settings
+    from mailroom.models import Page
+    from mailroom.storage import Storage, StorageLocked
+
+    storage = Storage(Path(directory), Storage.from_settings(get_settings())._key)
+    bad = checked = 0
+    with sessionmaker(get_engine())() as session:
+        for path, sha in session.execute(select(Page.storage_path, Page.sha256)):
+            checked += 1
+            try:
+                ok = hashlib.sha256(storage.read_page(path)).hexdigest() == sha
+            except (OSError, StorageLocked):
+                ok = False
+            if not ok:
+                bad += 1
+                print(f"missing, unreadable or altered: {path}", file=sys.stderr)
+    print(f"{checked - bad} of {checked} page files verified")
+    return 1 if bad else 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python -m mailroom")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -82,8 +129,17 @@ def main(argv: list[str]) -> int:
     create.add_argument("--temporary", action="store_true", help="generate a one-time password instead of asking for one")
     sub.add_parser("reset-password", help="set a new password for an account").add_argument("username")
     sub.add_parser("adopt-orphans", help="give documents that have no owner to this user").add_argument("username")
+    sub.add_parser("generate-storage-key", help="print a new random key for encrypting stored pages")
+    sub.add_parser("encrypt-storage", help="encrypt page files that were stored before a key was configured")
+    sub.add_parser("verify-storage", help="verify page files in a directory against the database").add_argument("directory")
     args = parser.parse_args(argv)
     try:
+        if args.command == "verify-storage":
+            return verify_storage(args.directory)
+        if args.command == "generate-storage-key":
+            return generate_storage_key()
+        if args.command == "encrypt-storage":
+            return encrypt_storage()
         if args.command == "create-admin":
             return create_admin(args.username, args.temporary)
         return {"reset-password": reset_password, "adopt-orphans": adopt}[args.command](args.username)
