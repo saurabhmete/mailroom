@@ -127,6 +127,12 @@
       },
       "Body_upload_document_documents_post": {
         "properties": {
+          "allow_duplicate": {
+            "default": false,
+            "description": "Upload even if you already sent these exact pages.",
+            "title": "Allow Duplicate",
+            "type": "boolean"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",

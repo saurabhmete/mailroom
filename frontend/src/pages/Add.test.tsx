@@ -128,6 +128,20 @@ it("keeps the pages and explains what went wrong when the server refuses", async
   expect(screen.getByRole("button", { name: /Send letter/ })).toBeEnabled();
 });
 
+it("offers the existing letter when the pages were already uploaded, and can upload anyway", async () => {
+  setup();
+  vi.mocked(uploadLetter).mockRejectedValueOnce(new UploadError(409, "", "doc-7"));
+  await addPhotos("a.jpg");
+  await userEvent.click(screen.getByRole("button", { name: /Send letter/ }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("You already uploaded these exact pages");
+  expect(screen.getByRole("link", { name: "Open that letter" })).toHaveAttribute("href", "/documents/doc-7");
+  vi.mocked(uploadLetter).mockResolvedValue({ id: "new-id" });
+  await userEvent.click(screen.getByRole("button", { name: "Upload again anyway" }));
+  await waitFor(() => expect(uploadLetter).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(uploadLetter).mock.calls[1]![3]).toBe(true);
+});
+
 it("reports a photo the browser cannot read", async () => {
   setup();
   vi.mocked(shrinkImage).mockRejectedValueOnce(new Error('Could not read "x.heic". Try taking the photo again.'));

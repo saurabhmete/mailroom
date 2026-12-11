@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { Alert, Button, Card } from "../components/ui";
 import { shrinkImage } from "../lib/images";
 import { takeSharedPhotos } from "../lib/shared";
-import { uploadErrorMessage, uploadLetter } from "../lib/upload";
+import { UploadError, uploadErrorMessage, uploadLetter } from "../lib/upload";
 
 type PagePhoto = { key: number; file: File; preview: string };
 
@@ -28,6 +28,7 @@ export function Add() {
   const [pages, setPages] = useState<PagePhoto[]>([]);
   const [synthetic, setSynthetic] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
   const [phase, setPhase] = useState<"idle" | "preparing" | "uploading">("idle");
   const [progress, setProgress] = useState(0);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -88,19 +89,21 @@ export function Add() {
     });
   }
 
-  async function send() {
+  async function send(allowDuplicate = false) {
     setError(null);
+    setDuplicateOf(null);
     setPhase("preparing");
     try {
       const prepared: Blob[] = [];
       for (const page of pages) prepared.push(await shrinkImage(page.file));
       setPhase("uploading");
       setProgress(0);
-      const { id } = await uploadLetter(prepared, synthetic, setProgress);
+      const { id } = await uploadLetter(prepared, synthetic, setProgress, allowDuplicate);
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
       navigate(`/documents/${id}`);
     } catch (problem) {
-      setError(uploadErrorMessage(problem));
+      if (problem instanceof UploadError && problem.duplicateOf) setDuplicateOf(problem.duplicateOf);
+      else setError(uploadErrorMessage(problem));
       setPhase("idle");
     }
   }
@@ -206,6 +209,20 @@ export function Add() {
 
       {error && <Alert>{error}</Alert>}
 
+      {duplicateOf && (
+        <Alert>
+          You already uploaded these exact pages.{" "}
+          <Link className="font-medium underline" to={`/documents/${duplicateOf}`}>
+            Open that letter
+          </Link>
+          <span className="mt-2 block">
+            <Button variant="secondary" onClick={() => void send(true)}>
+              Upload again anyway
+            </Button>
+          </span>
+        </Alert>
+      )}
+
       {phase === "uploading" && (
         <div>
           <progress
@@ -219,7 +236,7 @@ export function Add() {
       )}
       {phase === "preparing" && <p className="text-sm text-slate-500">Preparing photos…</p>}
 
-      <Button onClick={send} disabled={pages.length === 0} busy={busy} className="w-full">
+      <Button onClick={() => void send()} disabled={pages.length === 0} busy={busy} className="w-full">
         {pages.length === 0 ? "Add at least one page" : `Send letter (${pages.length} ${pages.length === 1 ? "page" : "pages"})`}
       </Button>
     </div>

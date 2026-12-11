@@ -65,6 +65,19 @@ describe("uploadLetter", () => {
     await expect(promise).rejects.toMatchObject({ status: 415, message: "page 2: only JPEG and PNG images are supported" });
   });
 
+  it("recognises a duplicate and says which letter it matches", async () => {
+    const promise = uploadLetter([blob("a")], false, () => {});
+    FakeXHR.last.respond(409, { detail: { code: "duplicate", document_id: "doc-7", message: "x" } });
+    await expect(promise).rejects.toMatchObject({ status: 409, duplicateOf: "doc-7" });
+  });
+
+  it("asks the server to accept a duplicate only when told to", async () => {
+    void uploadLetter([blob("a")], false, () => {});
+    expect(FakeXHR.last.body?.get("allow_duplicate")).toBeNull();
+    void uploadLetter([blob("a")], false, () => {}, true);
+    expect(FakeXHR.last.body?.get("allow_duplicate")).toBe("true");
+  });
+
   it("copes with a non-JSON error page from a proxy", async () => {
     const promise = uploadLetter([blob("a")], false, () => {});
     FakeXHR.last.respond(502, "<html>Bad gateway</html>");

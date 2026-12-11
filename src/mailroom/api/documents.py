@@ -123,6 +123,21 @@ def read_limited(upload: UploadFile, limit: int) -> bytes:
     return data
 
 
+def find_duplicate(session: Session, user: User, hashes: list[str]) -> uuid.UUID | None:
+    """The id of this user's newest letter whose pages (in order) have exactly these SHA-256 hashes, if any.
+    Only the user's own letters are searched, so this can never reveal that someone else holds the same file.
+    It catches the same files sent twice; a fresh photo of the same paper is a different file and is not caught."""
+    candidates = session.scalars(
+        select(Page.document_id).join(Document).where(Document.user_id == user.id, Page.page_number == 1,
+                                                       Page.sha256 == hashes[0])
+        .order_by(Document.created_at.desc())).all()
+    for doc_id in candidates:
+        stored = session.scalars(select(Page.sha256).where(Page.document_id == doc_id).order_by(Page.page_number)).all()
+        if list(stored) == hashes:
+            return doc_id
+    return None
+
+
 @router.post("", status_code=201, response_model=DocumentOut)
 def upload_document(
     files: list[UploadFile],
@@ -130,6 +145,7 @@ def upload_document(
     user: Annotated[User, Depends(active_user)],
     settings: Annotated[Settings, Depends(get_settings)],
     synthetic: Annotated[bool, Form(description="Declare the letter as synthetic/test data (default: treated as real).")] = False,
+    allow_duplicate: Annotated[bool, Form(description="Upload even if you already sent these exact pages.")] = False,
 ) -> Document:
     """One letter = one request. The files are its pages, in order (first file = page 1)."""
     if not 1 <= len(files) <= settings.max_pages:
@@ -147,6 +163,11 @@ def upload_document(
             stored = storage.save_page(doc_id, number, ext, content_type, data)
             pages.append(Page(page_number=number, storage_path=stored.relative_path, content_type=stored.content_type,
                               byte_size=stored.byte_size, sha256=stored.sha256))
+        if not allow_duplicate:
+            existing = find_duplicate(session, user, [p.sha256 for p in pages])
+            if existing is not None:
+                raise HTTPException(409, {"code": "duplicate", "document_id": str(existing),
+                                          "message": "You already uploaded these exact pages."})
         doc = Document(id=doc_id, user_id=user.id, status=DocumentStatus.UPLOADED, is_synthetic=synthetic, pages=pages)
         session.add(doc)
         enqueue_process_document(session, doc_id)   # same transaction: the job exists if and only if the document does

@@ -133,4 +133,36 @@ def test_enqueue_failure_leaves_no_document(client, session, monkeypatch):
 
 def test_synthetic_flag_defaults_to_false_and_can_be_set(client):
     assert client.post("/documents", files=files(image_bytes())).json()["is_synthetic"] is False
-    assert client.post("/documents", files=files(image_bytes()), data={"synthetic": "true"}).json()["is_synthetic"] is True
+    other = image_bytes(color=(10, 20, 30))      # different bytes: identical pages would be refused as a duplicate
+    assert client.post("/documents", files=files(other), data={"synthetic": "true"}).json()["is_synthetic"] is True
+
+
+def test_same_pages_twice_are_refused_with_the_existing_letter(client, session):
+    first = client.post("/documents", files=files(image_bytes(), image_bytes("PNG"))).json()["id"]
+    r = client.post("/documents", files=files(image_bytes(), image_bytes("PNG")))
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "duplicate"
+    assert r.json()["detail"]["document_id"] == first
+    assert count(session, "documents") == 1
+
+
+def test_duplicate_leaves_no_files_and_no_job(client, session, tmp_path):
+    client.post("/documents", files=files(image_bytes()))
+    before = sorted(p.name for p in tmp_path.rglob("*") if p.is_file())
+    client.post("/documents", files=files(image_bytes()))
+    assert sorted(p.name for p in tmp_path.rglob("*") if p.is_file()) == before
+    assert count(session, "procrastinate_jobs") == 1
+
+
+def test_duplicate_can_be_uploaded_on_purpose(client, session):
+    client.post("/documents", files=files(image_bytes()))
+    r = client.post("/documents", files=files(image_bytes()), data={"allow_duplicate": "true"})
+    assert r.status_code == 201
+    assert count(session, "documents") == 2
+
+
+def test_different_page_order_is_not_a_duplicate(client):
+    a, b = image_bytes(color=(1, 1, 1)), image_bytes(color=(250, 250, 250))
+    assert client.post("/documents", files=files(a, b)).status_code == 201
+    assert client.post("/documents", files=files(b, a)).status_code == 201
+    assert client.post("/documents", files=files(a)).status_code == 201     # a prefix is not the same letter either

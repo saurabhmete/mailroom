@@ -698,6 +698,12 @@ export interface components {
         };
         /** Body_upload_document_documents_post */
         Body_upload_document_documents_post: {
+            /**
+             * Allow Duplicate
+             * @description Upload even if you already sent these exact pages.
+             * @default false
+             */
+            allow_duplicate: boolean;
             /** Files */
             files: string[];
             /**
