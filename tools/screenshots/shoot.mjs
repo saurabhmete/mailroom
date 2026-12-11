@@ -283,5 +283,30 @@ if (ONLY === "f456") {
   console.log("CHECKS\n" + checks.join("\n"));
 }
 
+// 8. cost history (ONLY=costs; USER_OK must already own confirmed utility statements)
+if (ONLY === "costs") {
+  page = await newPage("costs", phone);
+  await login(page, USER_OK, PASS_OK);
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.getByRole("link", { name: "Costs" }).click();
+  await page.getByRole("heading", { name: "Costs", exact: true }).waitFor();
+  await page.getByRole("img", { name: /per year/ }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/40-costs-phone.png`, fullPage: true });
+  await page.getByRole("button", { name: "Heating", exact: true }).click();
+  await page.getByRole("button", { name: "By month" }).click();
+  await page.getByRole("img", { name: /Heating per month/ }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/41-costs-heating-monthly-phone.png`, fullPage: true });
+  await page.context().close();
+  const desk = await newPage("costs-desktop", { viewport: { width: 1280, height: 800 } });
+  await login(desk, USER_OK, PASS_OK);
+  await desk.getByRole("link", { name: "Costs" }).click();
+  await desk.getByRole("img", { name: /per year/ }).waitFor();
+  await desk.waitForLoadState("networkidle");
+  await shot(desk, "42-costs-desktop");
+  await desk.context().close();
+}
+
 await browser.close();
 console.log(problems.length ? `PROBLEMS (${problems.length}):\n${[...new Set(problems)].join("\n")}` : "No console errors, failed requests or CSP violations.");

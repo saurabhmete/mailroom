@@ -16,6 +16,11 @@ export const extraction = {
     balance_eur: { value: 250.1, quote: "250,10 €", page: 2 },
     balance_direction: "owed",
     line_item_amounts: [176.4, 288.1, 389.7],
+    line_items: [
+      { label: "Heizung", amount_eur: 176.4 },
+      { label: "Wasser/Abwasser", amount_eur: 288.1 },
+      { label: "Hausmeister", amount_eur: 389.7 },
+    ],
   },
   health: null,
   tax: null,

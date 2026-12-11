@@ -205,6 +205,47 @@ export interface paths {
         patch: operations["update_me_auth_me_patch"];
         trace?: never;
     };
+    "/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Costs
+         * @description Individual records, newest first; each points back to its letter and quote so a figure can be checked.
+         */
+        get: operations["list_costs_costs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/costs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cost Summary
+         * @description Sums per period and category, for charts. Periods are placed by each record's effective date (the end of the
+         *     billing period; for a monthly premium, the day the change starts).
+         */
+        get: operations["cost_summary_costs_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deadlines": {
         parameters: {
             query?: never;
@@ -723,6 +764,11 @@ export interface components {
         /** ConfirmResult */
         ConfirmResult: {
             /**
+             * Cost Notes
+             * @default []
+             */
+            cost_notes: string[];
+            /**
              * Created At
              * Format: date-time
              */
@@ -776,6 +822,56 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** CostList */
+        CostList: {
+            /** Items */
+            items: components["schemas"]["CostOut"][];
+            /** Total */
+            total: number;
+        };
+        /** CostOut */
+        CostOut: {
+            /** Amount */
+            amount: number;
+            /** Category */
+            category: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Page */
+            page: number | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Quote */
+            quote: string | null;
+            /** Sender */
+            sender: string | null;
+        };
+        /** CostSummary */
+        CostSummary: {
+            /** Categories */
+            categories: string[];
+            /** Series */
+            series: components["schemas"]["SeriesPoint"][];
         };
         /** CreateUserIn */
         CreateUserIn: {
@@ -1079,6 +1175,19 @@ export interface components {
             /** @description Previous rate as printed, e.g. '1,70 %' or '412,80 €'. */
             old_rate: components["schemas"]["SourcedStr"];
         };
+        /** LineItem */
+        LineItem: {
+            /**
+             * Amount Eur
+             * @description This line's amount as printed, a plain positive number.
+             */
+            amount_eur: number;
+            /**
+             * Label
+             * @description The cost line's name exactly as printed, e.g. 'Heizung (Verbrauch 9.870 kWh)'. Copy it, do not translate or shorten it.
+             */
+            label: string;
+        };
         /** LoginIn */
         LoginIn: {
             /** Password */
@@ -1196,6 +1305,17 @@ export interface components {
              * @description Leave out to have a random temporary password generated.
              */
             password?: string | null;
+        };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /** Amount */
+            amount: number;
+            /** Category */
+            category: string;
+            /** Period */
+            period: string;
+            /** Records */
+            records: number;
         };
         /** SourcedDate */
         SourcedDate: {
@@ -1319,6 +1439,11 @@ export interface components {
              * @description Amount of every individual cost line on ALL pages, excluding totals, prepayments and balance.
              */
             line_item_amounts: number[];
+            /**
+             * Line Items
+             * @description The same cost lines as line_item_amounts, each with its printed label, in the order of the letter, on ALL pages. Excluding totals, prepayments and balance.
+             */
+            line_items: components["schemas"]["LineItem"][];
             period_end: components["schemas"]["SourcedDate"];
             period_start: components["schemas"]["SourcedDate"];
             prepayments_eur: components["schemas"]["SourcedNum"];
@@ -1701,6 +1826,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_costs_costs_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cost_summary_costs_summary_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                from?: string | null;
+                to?: string | null;
+                group?: "year" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSummary"];
                 };
             };
             /** @description Validation Error */

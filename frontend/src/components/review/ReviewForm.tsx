@@ -3,6 +3,7 @@ import { withBlockFor, DOC_TYPES, type Extraction } from "../../lib/extraction";
 import { docTypeLabel } from "../../lib/labels";
 import { Card, Select, Textarea } from "../ui";
 import { DeadlinesEditor } from "./DeadlinesEditor";
+import { LineItemsEditor } from "./LineItemsEditor";
 import { SourcedNumber, SourcedText } from "./fields";
 
 type Preview = components["schemas"]["DeadlinePreview"];
@@ -50,9 +51,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
             <option value="owed">Owed (Nachzahlung)</option>
             <option value="credit">Credit (Guthaben)</option>
           </Select>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {draft.utility.line_item_amounts.length} cost line{draft.utility.line_item_amounts.length === 1 ? "" : "s"} read from the letter.
-          </p>
+          <LineItemsEditor utility={draft.utility} onChange={(utility) => set({ utility })} />
         </Card>
       )}
 

@@ -47,7 +47,8 @@ describe("what the form shows", () => {
     expect(screen.getByLabelText("Balance, as printed (EUR)")).toHaveValue(250.1);
     expect(screen.getByLabelText("Balance direction")).toHaveValue("owed");
     expect(screen.getByText("250,10 €")).toBeInTheDocument(); // the quote it relied on (quotation marks are drawn by CSS)
-    expect(screen.getByText(/3 cost lines read/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Cost line 1 name")).toHaveValue("Heizung");
+    expect(screen.getByLabelText("Cost line 3 amount")).toHaveValue(389.7);
   });
 
   it("lists the deadlines the model found", async () => {

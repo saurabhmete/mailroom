@@ -108,3 +108,31 @@ export function dueLabel(days: number): string {
   if (days === -1) return "yesterday";
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
+
+export const COST_CATEGORY_LABEL: Record<string, string> = {
+  utility_total: "Utility costs, total",
+  utility_prepayments: "Utility prepayments",
+  utility_balance: "Utility balance",
+  heating: "Heating",
+  water: "Water and sewage",
+  waste: "Waste collection",
+  insurance: "Building insurance",
+  property_tax: "Property tax",
+  caretaker: "Caretaker",
+  cleaning: "Cleaning",
+  garden: "Garden",
+  elevator: "Elevator",
+  common_electricity: "Common electricity",
+  chimney: "Chimney sweep",
+  cable_tv: "Cable and antenna",
+  other: "Other costs",
+  health_premium: "Health insurance premium (per month)",
+  tax_payment: "Income tax paid",
+  tax_refund: "Income tax refunded",
+};
+export const costCategoryLabel = (category: string) => COST_CATEGORY_LABEL[category] ?? category;
+
+/** "1.234,50 €", with a minus sign for money you get back. */
+export function formatEuro(amount: number): string {
+  return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount);
+}

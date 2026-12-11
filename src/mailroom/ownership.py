@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
-from mailroom.models import Deadline, Document, Notification, Reminder, User
+from mailroom.models import CostRecord, Deadline, Document, Notification, Reminder, User
 
 
 def owned_documents(user: User) -> Select:
@@ -16,6 +16,10 @@ def owned_documents(user: User) -> Select:
 
 def owned_deadlines(user: User) -> Select:
     return select(Deadline).join(Document, Deadline.document_id == Document.id).where(Document.user_id == user.id)
+
+
+def owned_costs(user: User) -> Select:
+    return select(CostRecord).join(Document, CostRecord.document_id == Document.id).where(Document.user_id == user.id)
 
 
 def owned_reminders(user: User) -> Select:

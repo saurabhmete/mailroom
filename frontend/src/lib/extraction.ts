@@ -32,6 +32,7 @@ export const blankUtility = (): Utility => ({
   balance_eur: blankNum(),
   balance_direction: null,
   line_item_amounts: [],
+  line_items: [],
 });
 export const blankHealth = (): Health => ({ old_rate: blankStr(), new_rate: blankStr(), effective_date: blankDate() });
 export const blankTax = (): Tax => ({ tax_year: null, outcome: null, amount_eur: blankNum() });
@@ -86,6 +87,10 @@ export function parseExtraction(raw: unknown): Extraction | null {
           line_item_amounts: (Array.isArray(u.line_item_amounts) ? u.line_item_amounts : []).filter(
             (n): n is number => typeof n === "number",
           ),
+          line_items: (Array.isArray(u.line_items) ? u.line_items : []).filter(isObject).map((i) => ({
+            label: str(i.label) ?? "",
+            amount_eur: num(i.amount_eur) ?? 0,
+          })),
         }
       : null,
     health: h ? { old_rate: sourcedStr(h.old_rate), new_rate: sourcedStr(h.new_rate), effective_date: sourcedDate(h.effective_date) } : null,

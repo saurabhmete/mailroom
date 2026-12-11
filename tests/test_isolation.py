@@ -19,6 +19,7 @@ from mailroom.ownership import adopt_orphans
 from mailroom.reminder_service import deliver_due_reminders
 from mailroom.storage import Storage
 from tests.helpers import as_user, get_or_make_user
+from tests.test_costs import utility
 from tests.test_pipeline import EXTRACTION, make_doc
 from tests.test_upload import files, image_bytes
 
@@ -57,6 +58,10 @@ def world(session, tmp_path, alice):
     doc.extraction = e
     session.commit()
     assert alice.post(f"/documents/{doc.id}/confirm").status_code == 200
+    bills = make_doc(session, storage, status=DocumentStatus.NEEDS_REVIEW, owner=owner)  # a utility statement: cost records
+    bills.extraction, bills.doc_type = utility().model_dump(mode="json"), "utility_statement"
+    session.commit()
+    assert alice.post(f"/documents/{bills.id}/confirm").status_code == 200
     failed = make_doc(session, storage, status=DocumentStatus.FAILED, owner=owner)       # for /retry
     deliver_due_reminders(session, NOW + timedelta(days=10), Settings())                 # creates Alice's notification
     deadline = alice.get("/deadlines").json()["items"][0]["id"]
@@ -88,6 +93,8 @@ LIST_CASES = [
     ("/deadlines?status=open", lambda b: b["total"] == 0 and b["items"] == []),
     ("/deadlines?status=done", lambda b: b["total"] == 0),
     ("/reminders?state=all", lambda b: b == []),
+    ("/costs", lambda b: b == {"items": [], "total": 0}),
+    ("/costs/summary", lambda b: b == {"categories": [], "series": []}),
     ("/notifications", lambda b: b["items"] == [] and b["unread_count"] == 0),
 ]
 
@@ -105,6 +112,7 @@ def snapshot(session):
         "deadlines": session.execute(text("select id, status, reminders_armed from deadlines order by id")).all(),
         "reminders": session.execute(text("select id, sent_at from reminders order by id")).all(),
         "notes": session.execute(text("select id, read_at, user_id from notifications order by id")).all(),
+        "costs": session.execute(text("select id, amount, category from cost_records order by id")).all(),
     }
 
 
@@ -126,7 +134,7 @@ def test_bob_sees_nothing_in_any_list(bob, world, url, is_empty):
     assert is_empty(bob.get(url).json())
 
 
-@pytest.mark.parametrize("url", ["/documents", "/deadlines", "/reminders?state=all", "/notifications"])
+@pytest.mark.parametrize("url", ["/documents", "/deadlines", "/reminders?state=all", "/notifications", "/costs"])
 def test_alice_sees_her_data_in_the_same_lists(alice, world, url):
     body = alice.get(url).json()
     assert body and (body if isinstance(body, list) else body["items"])
@@ -182,7 +190,7 @@ def test_documents_without_an_owner_are_invisible_until_adopted(alice, bob, sess
 # ---- the guard: a new endpoint cannot slip in without an isolation case ----
 UNOWNED = {("get", "/health"), ("get", "/ready"), ("post", "/auth/login"), ("post", "/auth/logout"), ("get", "/auth/me"),
            ("post", "/auth/change-password"), ("patch", "/auth/me"), ("post", "/auth/logout-all"), ("get", "/meta"), ("get", "/admin/status"), ("post", "/documents"), ("get", "/documents"),
-           ("get", "/deadlines"), ("get", "/reminders"), ("get", "/notifications"), ("post", "/notifications/read-all")}
+           ("get", "/costs"), ("get", "/costs/summary"), ("get", "/deadlines"), ("get", "/reminders"), ("get", "/notifications"), ("post", "/notifications/read-all")}
 
 
 def test_every_endpoint_is_covered_by_an_isolation_case(alice):

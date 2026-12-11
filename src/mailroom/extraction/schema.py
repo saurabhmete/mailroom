@@ -13,7 +13,7 @@ The field descriptions are sent to the model as part of the schema, so they act 
 """
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 DocType = Literal["utility_statement", "health_insurance_premium_change", "tax_notice", "generic"]
 DeadlineKind = Literal["payment_due", "objection", "cancellation", "response", "submit_document", "other"]
@@ -49,6 +49,11 @@ class Deadline(BaseModel):
     page: int = Field(ge=1, description="1-based page number where the date appears.")
 
 
+class LineItem(BaseModel):
+    label: str = Field(description="The cost line's name exactly as printed, e.g. 'Heizung (Verbrauch 9.870 kWh)'. Copy it, do not translate or shorten it.")
+    amount_eur: float = Field(description="This line's amount as printed, a plain positive number.")
+
+
 class UtilityFacts(BaseModel):
     period_start: SourcedDate
     period_end: SourcedDate
@@ -65,6 +70,18 @@ class UtilityFacts(BaseModel):
             return None
         return self.balance_eur.value if self.balance_direction == "owed" else -self.balance_eur.value
     line_item_amounts: list[float] = Field(description="Amount of every individual cost line on ALL pages, excluding totals, prepayments and balance.")
+    line_items: list[LineItem] = Field(description=(
+        "The same cost lines as line_item_amounts, each with its printed label, in the order of the letter, on ALL pages. "
+        "Excluding totals, prepayments and balance."))
+
+    @model_validator(mode="before")
+    @classmethod
+    def _older_data_has_no_line_items(cls, data):
+        """Letters read before line items existed have none stored; they must still load (required for the model, so it
+        always answers it, but optional for old stored data)."""
+        if isinstance(data, dict) and "line_items" not in data:
+            return {**data, "line_items": []}
+        return data
 
 
 class HealthFacts(BaseModel):

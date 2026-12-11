@@ -13,6 +13,7 @@ from mailroom.api.deadlines import DeadlineOut
 from mailroom.auth_deps import active_user
 from mailroom.clock import get_now, get_today
 from mailroom.config import Settings, get_settings
+from mailroom.cost_service import remove_costs, replace_costs
 from mailroom.db import get_session
 from mailroom.deadline_service import create_deadlines, remove_open_deadlines
 from mailroom.deadlines import derive_deadlines
@@ -84,6 +85,7 @@ class DroppedOut(BaseModel):
 
 class ConfirmResult(DocumentDetail):
     dropped_deadlines: list[DroppedOut]   # candidates that could not be turned into a date (e.g. 30 February)
+    cost_notes: list[str] = []            # why some figure did not become a cost record (shown after confirming)
 
 
 class DocumentList(BaseModel):
@@ -339,12 +341,14 @@ def confirm_document(
         doc.reviewed_at = datetime.now(UTC)
     try:
         dropped = create_deadlines(session, doc, today, now, settings)
+        cost_notes = replace_costs(session, doc)
     except ValidationError as e:
         session.rollback()
         raise HTTPException(409, "the reviewed data no longer matches the schema; save a valid review first") from e
     doc.transition_to(DocumentStatus.CONFIRMED)
     session.commit()
-    return ConfirmResult(**detail(doc).model_dump(), dropped_deadlines=[DroppedOut(**vars(x)) for x in dropped])
+    return ConfirmResult(**detail(doc).model_dump(), dropped_deadlines=[DroppedOut(**vars(x)) for x in dropped],
+                         cost_notes=cost_notes)
 
 
 @router.post("/{document_id}/reopen", response_model=DocumentDetail)
@@ -355,6 +359,7 @@ def reopen_document(document_id: uuid.UUID, session: Annotated[Session, Depends(
     doc = get_owned_document(session, user, document_id, lock=True)
     _require_status(doc, DocumentStatus.CONFIRMED, action="reopen")
     remove_open_deadlines(session, doc)
+    remove_costs(session, doc)
     doc.transition_to(DocumentStatus.NEEDS_REVIEW)
     session.commit()
     return detail(doc)

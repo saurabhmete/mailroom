@@ -95,6 +95,15 @@ def encrypt_storage() -> int:
     return 0
 
 
+def backfill_costs_command() -> int:
+    from mailroom.cost_service import backfill_costs
+    with sessionmaker(get_engine())() as session:
+        letters, records = backfill_costs(session)
+        session.commit()
+    print(f"checked {letters} confirmed letter(s); {records} cost record(s) stored")
+    return 0
+
+
 def verify_storage(directory: str) -> int:
     """Check that every page the database lists exists under `directory`, decrypts, and matches its recorded SHA-256.
     Used by scripts/restore_test.sh on a restored copy, so a backup that cannot be read back is found early."""
@@ -132,8 +141,11 @@ def main(argv: list[str]) -> int:
     sub.add_parser("generate-storage-key", help="print a new random key for encrypting stored pages")
     sub.add_parser("encrypt-storage", help="encrypt page files that were stored before a key was configured")
     sub.add_parser("verify-storage", help="verify page files in a directory against the database").add_argument("directory")
+    sub.add_parser("backfill-costs", help="create cost records for letters confirmed before cost history existed")
     args = parser.parse_args(argv)
     try:
+        if args.command == "backfill-costs":
+            return backfill_costs_command()
         if args.command == "verify-storage":
             return verify_storage(args.directory)
         if args.command == "generate-storage-key":

@@ -175,6 +175,14 @@
       },
       "ConfirmResult": {
         "properties": {
+          "cost_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cost Notes",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -382,6 +390,159 @@
           "dropped_deadlines"
         ],
         "title": "ConfirmResult",
+        "type": "object"
+      },
+      "CostList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CostOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CostList",
+        "type": "object"
+      },
+      "CostOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "category",
+          "label",
+          "amount",
+          "currency",
+          "period_start",
+          "period_end",
+          "effective_date",
+          "quote",
+          "page",
+          "sender"
+        ],
+        "title": "CostOut",
+        "type": "object"
+      },
+      "CostSummary": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "title": "Series",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories",
+          "series"
+        ],
+        "title": "CostSummary",
         "type": "object"
       },
       "CreateUserIn": {
@@ -1186,6 +1347,26 @@
         "title": "HealthFacts",
         "type": "object"
       },
+      "LineItem": {
+        "properties": {
+          "amount_eur": {
+            "description": "This line's amount as printed, a plain positive number.",
+            "title": "Amount Eur",
+            "type": "number"
+          },
+          "label": {
+            "description": "The cost line's name exactly as printed, e.g. 'Heizung (Verbrauch 9.870 kWh)'. Copy it, do not translate or shorten it.",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "amount_eur"
+        ],
+        "title": "LineItem",
+        "type": "object"
+      },
       "LoginIn": {
         "properties": {
           "password": {
@@ -1480,6 +1661,34 @@
           }
         },
         "title": "ResetPasswordIn",
+        "type": "object"
+      },
+      "SeriesPoint": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "category",
+          "amount",
+          "records"
+        ],
+        "title": "SeriesPoint",
         "type": "object"
       },
       "SourcedDate": {
@@ -1816,6 +2025,14 @@
             "title": "Line Item Amounts",
             "type": "array"
           },
+          "line_items": {
+            "description": "The same cost lines as line_item_amounts, each with its printed label, in the order of the letter, on ALL pages. Excluding totals, prepayments and balance.",
+            "items": {
+              "$ref": "#/components/schemas/LineItem"
+            },
+            "title": "Line Items",
+            "type": "array"
+          },
           "period_end": {
             "$ref": "#/components/schemas/SourcedDate"
           },
@@ -1835,7 +2052,8 @@
           "total_costs_eur",
           "prepayments_eur",
           "balance_eur",
-          "line_item_amounts"
+          "line_item_amounts",
+          "line_items"
         ],
         "title": "UtilityFacts",
         "type": "object"
@@ -2351,6 +2569,200 @@
         "summary": "Update Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/costs": {
+      "get": {
+        "description": "Individual records, newest first; each points back to its letter and quote so a figure can be checked.",
+        "operationId": "list_costs_costs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Costs",
+        "tags": [
+          "costs"
+        ]
+      }
+    },
+    "/costs/summary": {
+      "get": {
+        "description": "Sums per period and category, for charts. Periods are placed by each record's effective date (the end of the\nbilling period; for a monthly premium, the day the change starts).",
+        "operationId": "cost_summary_costs_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "default": "year",
+              "enum": [
+                "year",
+                "month"
+              ],
+              "title": "Group",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cost Summary",
+        "tags": [
+          "costs"
         ]
       }
     },

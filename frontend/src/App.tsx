@@ -5,6 +5,7 @@ import { Shell } from "./components/Shell";
 import { Add } from "./pages/Add";
 import { Admin } from "./pages/Admin";
 import { Alerts } from "./pages/Alerts";
+import { Costs } from "./pages/Costs";
 import { Due } from "./pages/Due";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Inbox } from "./pages/Inbox";
@@ -24,6 +25,7 @@ export function App() {
           <Route path="add" element={<Add />} />
           <Route path="documents/:id" element={<Letter />} />
           <Route path="due" element={<Due />} />
+          <Route path="costs" element={<Costs />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="settings" element={<Settings />} />
           <Route path="admin" element={<Admin />} />
