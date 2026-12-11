@@ -113,6 +113,19 @@ python ../scripts/export_openapi.py && npm run gen:api     # after any API chang
 python ../scripts/make_icons.py                           # redraws the app icons
 ```
 
+## Backups
+
+```bash
+scripts/backup.sh          # database dump + page files + checksums -> ~/mailroom-backups/<timestamp>/
+scripts/restore_test.sh    # restores the newest backup into a throwaway database and verifies it
+```
+
+Both are safe to run while the stack is up; the restore test never touches live data. Set `MAILROOM_BACKUP_DIR` /
+`MAILROOM_BACKUP_KEEP` (default 14) to change location and retention. Schedule them with cron (nightly backup, weekly
+restore test; see decision 018). To restore for real, stop the stack, `pg_restore` the dump into a fresh database and
+unpack `storage.tar.gz` into the storage volume. Backups hold letters in plain text and live on the same disk as the
+data: copy them to another device if you need protection against losing the Pi.
+
 ## Develop
 
 ```bash
