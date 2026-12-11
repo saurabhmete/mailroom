@@ -67,3 +67,26 @@ def _deliver() -> None:
         sent = deliver_due_reminders(session, datetime.now(UTC), settings)
     if sent:
         log.info("delivered %s reminder(s)", sent)
+
+
+@app.periodic(cron="*/5 * * * *")
+@app.task(name="recover_stalled_documents", queueing_lock="recover_stalled_documents")
+async def recover_stalled(timestamp: int) -> None:
+    """Every 5 minutes: queue again (or fail visibly) letters whose processing job was lost."""
+    await asyncio.to_thread(_recover)
+
+
+def _recover() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy.orm import sessionmaker
+
+    from mailroom.config import get_settings
+    from mailroom.db import get_engine
+    from mailroom.recovery import recover_stalled_documents
+
+    settings = get_settings()
+    with sessionmaker(get_engine(), expire_on_commit=False)() as session:
+        recover_stalled_documents(session, datetime.now(UTC),
+                                  stalled_after=timedelta(minutes=settings.stalled_after_minutes),
+                                  max_runs=settings.max_process_runs)

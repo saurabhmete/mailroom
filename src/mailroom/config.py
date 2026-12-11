@@ -21,6 +21,10 @@ class Settings(BaseSettings):
         "response": [5, 1], "submit_document": [5, 1], "other": [5, 1],
     }
     reminder_hour: int = 9
+    # Lost-job recovery: a letter unchanged this long in uploaded/processing is queued again; after `max_process_runs`
+    # lost jobs it is marked failed instead of looping forever.
+    stalled_after_minutes: int = 20
+    max_process_runs: int = 3
     # Login sessions (docs/auth-design.md)
     session_days: int = 30                      # lifetime, renewed while the user keeps using the app
     cookie_name: str = "mailroom_session"

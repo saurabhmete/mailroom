@@ -60,3 +60,7 @@ def test_contrast_job_on_a_separate_connection_survives_a_rollback(test_db_url):
         with engine.begin() as conn:
             conn.execute(text("delete from procrastinate_jobs where id = :i"), {"i": job_id})
         engine.dispose()
+
+
+def test_periodic_maintenance_tasks_are_registered():
+    assert {"send_due_reminders", "recover_stalled_documents"} <= set(app.tasks)
