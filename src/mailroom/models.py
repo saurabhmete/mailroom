@@ -143,6 +143,14 @@ class Deadline(Base):
                                                  onupdate=func.now(), nullable=False)
 
     document: Mapped[Document] = relationship(back_populates="deadlines")
+
+    @property
+    def sender(self) -> str | None:
+        """Who the letter is from (what a human approved, else what the model read): lists show this, not just a date."""
+        source = (self.document.reviewed or self.document.extraction or {}) if self.document else {}
+        node = source.get("sender")
+        return node.get("value") if isinstance(node, dict) else None
+
     reminders: Mapped[list["Reminder"]] = relationship(back_populates="deadline", cascade="all, delete-orphan",
                                                        order_by="Reminder.remind_at")
 
@@ -175,6 +183,13 @@ class Notification(Base):
     priority: Mapped[str] = mapped_column(String(10), nullable=False, default="default", server_default="default")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    deadline: Mapped["Deadline | None"] = relationship()
+
+    @property
+    def document_id(self) -> uuid.UUID | None:
+        """The letter this is about, so the app can open it. None once the deadline is gone (e.g. the letter was reopened)."""
+        return self.deadline.document_id if self.deadline else None
 
 
 class UserRole(enum.StrEnum):

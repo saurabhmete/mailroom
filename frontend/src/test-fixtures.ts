@@ -55,6 +55,7 @@ export const deadlineRow = (over: Record<string, unknown> = {}) => ({
   description: "Pay the balance.",
   quote: "q",
   page: 2,
+  sender: "Wohnungsbau Nordstadt eG",
   warnings: [],
   reminders_armed: true,
   status: "open",
@@ -62,3 +63,10 @@ export const deadlineRow = (over: Record<string, unknown> = {}) => ({
   updated_at: "2025-03-01T10:00:00Z",
   ...over,
 });
+
+/** A calendar date (YYYY-MM-DD, local time) this many days from today, so date-dependent tests never go stale. */
+export function inDays(offset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

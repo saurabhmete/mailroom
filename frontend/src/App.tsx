@@ -3,6 +3,9 @@ import { Route, Routes } from "react-router-dom";
 import { RequireAuth } from "./auth";
 import { Shell } from "./components/Shell";
 import { Add } from "./pages/Add";
+import { Admin } from "./pages/Admin";
+import { Alerts } from "./pages/Alerts";
+import { Due } from "./pages/Due";
 import { ChangePassword } from "./pages/ChangePassword";
 import { Inbox } from "./pages/Inbox";
 import { Letter } from "./pages/Letter";
@@ -20,10 +23,10 @@ export function App() {
           <Route index element={<Inbox />} />
           <Route path="add" element={<Add />} />
           <Route path="documents/:id" element={<Letter />} />
-          <Route path="due" element={<Placeholder title="Due" step="F4" />} />
-          <Route path="alerts" element={<Placeholder title="Alerts" step="F4" />} />
+          <Route path="due" element={<Due />} />
+          <Route path="alerts" element={<Alerts />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="admin" element={<Placeholder title="Admin" step="F5" />} />
+          <Route path="admin" element={<Admin />} />
           <Route path="*" element={<Placeholder title="Not found" step="-" />} />
         </Route>
       </Route>

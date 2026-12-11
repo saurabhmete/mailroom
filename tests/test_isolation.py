@@ -181,7 +181,7 @@ def test_documents_without_an_owner_are_invisible_until_adopted(alice, bob, sess
 
 # ---- the guard: a new endpoint cannot slip in without an isolation case ----
 UNOWNED = {("get", "/health"), ("get", "/ready"), ("post", "/auth/login"), ("post", "/auth/logout"), ("get", "/auth/me"),
-           ("post", "/auth/change-password"), ("get", "/meta"), ("get", "/admin/status"), ("post", "/documents"), ("get", "/documents"),
+           ("post", "/auth/change-password"), ("patch", "/auth/me"), ("post", "/auth/logout-all"), ("get", "/meta"), ("get", "/admin/status"), ("post", "/documents"), ("get", "/documents"),
            ("get", "/deadlines"), ("get", "/reminders"), ("get", "/notifications"), ("post", "/notifications/read-all")}
 
 
@@ -192,3 +192,13 @@ def test_every_endpoint_is_covered_by_an_isolation_case(alice):
             if (method, path) in UNOWNED or path.startswith("/admin/"):      # admin endpoints: see test_admin.py
                 continue
             assert (method, path) in covered, f"{method.upper()} {path} has no isolation test: add it to OBJECT_CASES"
+
+
+def test_profile_changes_only_ever_touch_the_caller(alice, bob, session):
+    """PATCH /auth/me takes no id: it can only act on whoever is logged in. Prove it, rather than assume it."""
+    from sqlalchemy import text
+    alice_id = get_or_make_user(session, "alice").id
+    before = session.execute(text("select display_name from users where id = :i"), {"i": alice_id}).scalar()
+    assert bob.patch("/auth/me", json={"display_name": "Bob Was Here"}).status_code == 200
+    assert session.execute(text("select display_name from users where id = :i"), {"i": alice_id}).scalar() == before
+    assert get_or_make_user(session, "bob").display_name == "Bob Was Here"

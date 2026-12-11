@@ -92,13 +92,18 @@ def _as_http(error: AccountError, status: int = 422) -> HTTPException:
     return HTTPException(status, str(error))
 
 
-@router.get("/status")
-def system_status(session: Annotated[Session, Depends(get_session)], now: Annotated[datetime, Depends(get_now)]) -> dict:
+class SystemStatus(BaseModel):
+    reminders_overdue: int
+    oldest_overdue_since: str | None
+
+
+@router.get("/status", response_model=SystemStatus)
+def system_status(session: Annotated[Session, Depends(get_session)], now: Annotated[datetime, Depends(get_now)]) -> SystemStatus:
     """Operator view, across all users, counts only (no letter content). The signal that matters most: reminders that
     are due and still undelivered, which means the worker is down or stuck. A missed reminder looks exactly like a
     working system unless something reports it."""
     overdue, oldest = overdue_status(session, now)
-    return {"reminders_overdue": overdue, "oldest_overdue_since": oldest.isoformat() if oldest else None}
+    return SystemStatus(reminders_overdue=overdue, oldest_overdue_since=oldest.isoformat() if oldest else None)
 
 
 @router.get("/users", response_model=list[AdminUserOut])

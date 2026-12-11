@@ -164,6 +164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout Everywhere
+         * @description End every login of this account (phone, laptop, a shared computer you forgot to sign out of), including this one.
+         */
+        post: operations["logout_everywhere_auth_logout_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -178,7 +198,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Me
+         * @description Change how your name is shown. (Username, role and active status are changed by an administrator.)
+         */
+        patch: operations["update_me_auth_me_patch"];
         trace?: never;
     };
     "/deadlines": {
@@ -859,6 +883,8 @@ export interface components {
             quote: string;
             /** Reminders Armed */
             reminders_armed: boolean;
+            /** Sender */
+            sender: string | null;
             status: components["schemas"]["DeadlineStatus"];
             /**
              * Updated At
@@ -1081,6 +1107,8 @@ export interface components {
             created_at: string;
             /** Deadline Id */
             deadline_id: string | null;
+            /** Document Id */
+            document_id: string | null;
             /**
              * Id
              * Format: uuid
@@ -1217,6 +1245,13 @@ export interface components {
              */
             value?: string | null;
         };
+        /** SystemStatus */
+        SystemStatus: {
+            /** Oldest Overdue Since */
+            oldest_overdue_since: string | null;
+            /** Reminders Overdue */
+            reminders_overdue: number;
+        };
         /** TaxFacts */
         TaxFacts: {
             /** @description Always positive; 'outcome' says whether it is a refund or a payment. */
@@ -1230,6 +1265,11 @@ export interface components {
         TemporaryPasswordOut: {
             /** Temporary Password */
             temporary_password: string;
+        };
+        /** UpdateMeIn */
+        UpdateMeIn: {
+            /** Display Name */
+            display_name: string;
         };
         /** UpdateUserIn */
         UpdateUserIn: {
@@ -1346,9 +1386,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SystemStatus"];
                 };
             };
         };
@@ -1599,6 +1637,24 @@ export interface operations {
             };
         };
     };
+    logout_everywhere_auth_logout_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_auth_me_get: {
         parameters: {
             query?: never;
@@ -1615,6 +1671,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+        };
+    };
+    update_me_auth_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

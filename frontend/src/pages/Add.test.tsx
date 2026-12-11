@@ -2,23 +2,25 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { shrinkImage } from "../lib/images";
+import { takeSharedPhotos } from "../lib/shared";
 import { UploadError, uploadLetter } from "../lib/upload";
 import { json, mockApi, renderApp, USER } from "../test-utils";
 
 vi.mock("../lib/images", () => ({ shrinkImage: vi.fn(async (file: File) => new Blob([file.name], { type: "image/jpeg" })) }));
+vi.mock("../lib/shared", () => ({ takeSharedPhotos: vi.fn(async () => []) }));
 vi.mock("../lib/upload", async (original) => ({ ...(await original<typeof import("../lib/upload")>()), uploadLetter: vi.fn() }));
 
 const photo = (name: string) => new File([name], name, { type: "image/jpeg" });
 const META = { max_pages: 10, max_upload_bytes: 15 * 1024 * 1024, provider_allows_real_letters: true };
 
-function setup(meta: Record<string, unknown> = META) {
+function setup(meta: Record<string, unknown> = META, path = "/add") {
   mockApi({
     "GET /auth/me": () => json(USER),
     "GET /meta": () => json(meta),
     "GET /documents/new-id": () => json({ id: "new-id", status: "uploaded", is_synthetic: false, doc_type: null, extraction: null, reviewed: null, pages: [], deadlines: [] }),
     "GET /documents": () => json({ items: [], total: 0 }),
   });
-  renderApp("/add");
+  renderApp(path);
 }
 
 const addPhotos = async (...names: string[]) =>
@@ -133,4 +135,32 @@ it("reports a photo the browser cannot read", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Send letter/ }));
   expect(await screen.findByRole("alert")).toHaveTextContent('Could not read "x.heic"');
   expect(uploadLetter).not.toHaveBeenCalled();
+});
+
+
+describe("photos shared into the app from another app", () => {
+  it("picks up the shared photos as the first pages, once", async () => {
+    vi.mocked(takeSharedPhotos).mockResolvedValueOnce([photo("shared-1.jpg"), photo("shared-2.jpg")]);
+    setup(META, "/add?shared=2");
+    expect(await screen.findByAltText("Page 2")).toBeInTheDocument();
+    expect(screen.getByText("2 of 10 pages")).toBeInTheDocument();
+    expect(takeSharedPhotos).toHaveBeenCalledTimes(1);
+    await userEvent.upload(await screen.findByTestId("gallery-input"), photo("extra.jpg")); // more can still be added
+    expect(await screen.findByText("3 of 10 pages")).toBeInTheDocument();
+    expect(takeSharedPhotos).toHaveBeenCalledTimes(1); // the share is not re-read when the address no longer asks for it
+  });
+
+  it("does not look for shared photos on an ordinary visit", async () => {
+    vi.mocked(takeSharedPhotos).mockClear();
+    setup();
+    await screen.findByText("0 of 10 pages");
+    expect(takeSharedPhotos).not.toHaveBeenCalled();
+  });
+
+  it("respects the page limit for shared photos too", async () => {
+    vi.mocked(takeSharedPhotos).mockResolvedValueOnce(["1", "2", "3", "4"].map((n) => photo(`${n}.jpg`)));
+    setup({ ...META, max_pages: 3 }, "/add?shared=4");
+    expect(await screen.findByRole("alert")).toHaveTextContent("at most 3 pages");
+    expect(screen.getByText("3 of 3 pages")).toBeInTheDocument();
+  });
 });

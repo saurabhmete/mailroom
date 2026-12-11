@@ -601,6 +601,17 @@
             "title": "Reminders Armed",
             "type": "boolean"
           },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
           "status": {
             "$ref": "#/components/schemas/DeadlineStatus"
           },
@@ -625,6 +636,7 @@
           "description",
           "quote",
           "page",
+          "sender",
           "warnings",
           "reminders_armed",
           "status",
@@ -1253,6 +1265,18 @@
             ],
             "title": "Deadline Id"
           },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1282,6 +1306,7 @@
         "required": [
           "id",
           "deadline_id",
+          "document_id",
           "title",
           "body",
           "priority",
@@ -1581,6 +1606,31 @@
         "title": "SourcedStr",
         "type": "object"
       },
+      "SystemStatus": {
+        "properties": {
+          "oldest_overdue_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Overdue Since"
+          },
+          "reminders_overdue": {
+            "title": "Reminders Overdue",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reminders_overdue",
+          "oldest_overdue_since"
+        ],
+        "title": "SystemStatus",
+        "type": "object"
+      },
       "TaxFacts": {
         "properties": {
           "amount_eur": {
@@ -1632,6 +1682,21 @@
           "temporary_password"
         ],
         "title": "TemporaryPasswordOut",
+        "type": "object"
+      },
+      "UpdateMeIn": {
+        "properties": {
+          "display_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "UpdateMeIn",
         "type": "object"
       },
       "UpdateUserIn": {
@@ -1876,9 +1941,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response System Status Admin Status Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SystemStatus"
                 }
               }
             },
@@ -2209,6 +2272,21 @@
         ]
       }
     },
+    "/auth/logout-all": {
+      "post": {
+        "description": "End every login of this account (phone, laptop, a shared computer you forgot to sign out of), including this one.",
+        "operationId": "logout_everywhere_auth_logout_all_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout Everywhere",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/me": {
       "get": {
         "operationId": "me_auth_me_get",
@@ -2225,6 +2303,46 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      },
+      "patch": {
+        "description": "Change how your name is shown. (Username, role and active status are changed by an administrator.)",
+        "operationId": "update_me_auth_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Me",
         "tags": [
           "auth"
         ]

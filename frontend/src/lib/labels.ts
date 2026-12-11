@@ -93,3 +93,18 @@ export function isPast(isoDate: string, now: Date = new Date()): boolean {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return isoDate < today;
 }
+
+/** Whole calendar days from today (local time) to a date: 0 = today, negative = already over. */
+export function daysUntil(isoDate: string, now: Date = new Date()): number {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const due = Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / 86_400_000);
+}
+
+export function dueLabel(days: number): string {
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days === -1) return "yesterday";
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}

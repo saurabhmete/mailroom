@@ -61,3 +61,23 @@ def test_unknown_notification(client):
 
 def test_limit_is_validated(client):
     assert client.get("/notifications", params={"limit": 0}).status_code == 422
+
+
+def test_a_notification_points_to_its_letter_until_the_deadline_is_gone(client, session, tmp_path):
+    from sqlalchemy import text
+
+    from mailroom.models import Deadline, DocumentStatus
+    from mailroom.storage import Storage
+    from tests.test_pipeline import make_doc
+    doc = make_doc(session, Storage(tmp_path), status=DocumentStatus.CONFIRMED)
+    deadline = Deadline(document_id=doc.id, kind="response", due_date=NOW.date(), description="d", quote="q", page=1,
+                        warnings=[], reminders_armed=True)
+    session.add(deadline)
+    session.flush()
+    session.add(Notification(user_id=get_or_make_user(session).id, deadline_id=deadline.id, title="t", body="b"))
+    session.commit()
+    assert client.get("/notifications").json()["items"][0]["document_id"] == str(doc.id)
+    session.execute(text("delete from deadlines"))                    # as when a letter is reopened: the text stays, the link goes
+    session.commit()
+    session.expire_all()
+    assert client.get("/notifications").json()["items"][0]["document_id"] is None

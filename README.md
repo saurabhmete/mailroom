@@ -102,7 +102,7 @@ curl 'localhost:8200/notifications?unread=true'          # what the portal shows
 
 ## The web app
 
-A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Built so far: sign-in and forced password change, the inbox, adding a letter from the phone camera, and the review screen (check what was read against the letter, see the deadline engine's verdict, confirm). Still to come: the due list, alerts, settings extras, admin screens and the installable app (`docs/frontend-design.md`).
+A React + TypeScript app in `frontend/`, built in Docker and served by the API itself at `/app/` (open `https://<your-address>/app/`). Screens: sign-in and forced password change; the inbox; adding a letter from the phone camera (or sharing photos into the app); the review screen (check what was read against the letter, see the deadline engine's verdict, confirm or reopen); what is due; alerts with an unread badge; settings; and, for administrators, people, activity and system status. It is an installable app (PWA): on an https address, use the browser menu's "Add to Home screen" (or Settings > Install), and on Android you can share photos from the gallery straight to Mailroom. Letters are never stored on the device: offline, the app opens and says it cannot reach the server.
 
 ```bash
 cd frontend
@@ -110,6 +110,7 @@ npm install            # needs Node 22; on the Pi, run npm through Docker: docke
 npm test               # Vitest
 npm run typecheck
 python ../scripts/export_openapi.py && npm run gen:api     # after any API change, to refresh the typed client
+python ../scripts/make_icons.py                           # redraws the app icons
 ```
 
 ## Develop
@@ -156,6 +157,7 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 - **Not safe to rely on for deadlines yet.** Extraction can be wrong; a human must check each letter against its quotes before confirming. The one known model error (a direct-debit date reported as a deadline) is caught by a keyword rule that can itself be wrong, which is why such deadlines are flagged and can be armed manually. Reminders have only been tested with synthetic letters and a log-only notifier.
 - **Notifications exist only inside the portal.** There is no push, email or phone notification (decision 012), so a reminder is only seen when someone opens the portal. `/ready` reports reminders that are due but undelivered (for example because the worker is down).
 - **Not ready for the open internet.** Login has brute-force throttling, an `Origin` check and security headers, but there is no HTTPS built in: put a TLS-terminating proxy in front (for example Tailscale or Caddy), then set `MAILROOM_COOKIE_SECURE=true` and `MAILROOM_TRUSTED_PROXY_HOPS=1`. Without a declared proxy, clients reaching the published Docker port all appear as the Docker gateway address, so the per-address limit is coarse. No two-factor authentication.
+- **Installing and offline start-up need https** (or localhost). Over a plain-http address the app works but cannot be installed.
 - **Images only** (JPEG and PNG, up to 10 pages, 15 MB each). No PDF support yet.
 - **One provider** (Gemini). Others are designed for, not built.
 - **Files are stored unencrypted** on the host's disk. Encryption at rest and backups are planned for a later milestone.

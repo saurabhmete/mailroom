@@ -258,3 +258,44 @@ def test_every_endpoint_is_either_listed_as_open_or_refuses_anonymous_callers(cl
 def test_health_endpoints_stay_open(client):
     assert client.get("/health").status_code == 200
     assert client.get("/ready").status_code == 200
+
+
+# ---- own profile and signing out everywhere ----
+def test_a_member_can_change_their_display_name(client, alice):
+    login(client)
+    r = client.patch("/auth/me", json={"display_name": "  Alice the Great  "})
+    assert r.status_code == 200 and r.json()["display_name"] == "Alice the Great"
+    assert r.json()["username"] == "alice" and r.json()["role"] == "user"          # nothing else changes
+
+
+@pytest.mark.parametrize("body,status", [({"display_name": ""}, 422), ({"display_name": "   "}, 422), ({"display_name": "x" * 101}, 422), ({}, 422)])
+def test_display_name_rules(client, alice, body, status):
+    login(client)
+    assert client.patch("/auth/me", json=body).status_code == status
+
+
+def test_a_user_cannot_change_role_or_username_through_their_profile(client, alice):
+    login(client)
+    r = client.patch("/auth/me", json={"display_name": "Alice", "role": "admin", "username": "root", "is_active": False})
+    assert r.status_code == 200
+    me = client.get("/auth/me").json()
+    assert me["role"] == "user" and me["username"] == "alice"
+
+
+def test_profile_needs_a_login_and_a_finished_password_change(client, alice, temp_user):
+    assert client.patch("/auth/me", json={"display_name": "x"}).status_code == 401
+    login(client, "dave", "temporary-password-1")
+    assert client.patch("/auth/me", json={"display_name": "x"}).status_code == 403
+
+
+def test_logout_everywhere_ends_every_login_of_the_account(make_client, session, alice):
+    phone, laptop, other = make_client(), make_client(), make_client()
+    login(phone)
+    login(laptop)
+    bob = create_user(session, "bob", "bob has a long password")
+    session.commit()
+    login(other, "bob", "bob has a long password")
+    assert phone.post("/auth/logout-all").status_code == 204
+    assert phone.get("/auth/me").status_code == 401 and laptop.get("/auth/me").status_code == 401
+    assert other.get("/auth/me").status_code == 200 and bob is not None             # other people are unaffected
+    assert session.execute(text("select action from audit_log where action = 'logout_all'")).all()

@@ -175,3 +175,14 @@ def test_arming_reminders_for_a_date_that_has_passed_is_refused(client, session,
     r = client.post(f"/deadlines/{dl['id']}/arm-reminders")
     assert r.status_code == 409 and "already passed" in r.json()["detail"]
     assert client.get(f"/deadlines/{dl['id']}").json()["reminders_armed"] is False
+
+
+def test_deadlines_name_the_sender_of_their_letter(client, session, tmp_path):
+    doc = review_doc(session, tmp_path, ("response", "2025-04-01", "bis 01.04.2025"))
+    corrected = copy.deepcopy(doc.extraction)
+    corrected["sender"] = {"value": "Corrected GmbH", "quote": "q", "page": 1}
+    client.put(f"/documents/{doc.id}/review", json=corrected)
+    client.post(f"/documents/{doc.id}/confirm")
+    item = client.get("/deadlines").json()["items"][0]
+    assert item["sender"] == "Corrected GmbH"                    # the human-approved name, not the model's
+    assert item["document_id"] == str(doc.id)

@@ -14,7 +14,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                   docs_url="/docs" if settings.docs_enabled else None, redoc_url=None,
                   openapi_url="/openapi.json" if settings.docs_enabled else None)
     upload_limit = settings.max_pages * settings.max_upload_bytes + settings.max_body_bytes      # all pages plus form overhead
-    app.add_middleware(BodyLimitMiddleware, default_limit=settings.max_body_bytes, upload_limit=upload_limit)
+    app.add_middleware(BodyLimitMiddleware, default_limit=settings.max_body_bytes, upload_limit=upload_limit,
+                       upload_paths=("/documents", "/app/share"))     # photos, and photos shared into the app
     app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.allowed_origins)
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.cookie_secure)
     app.include_router(health.router)      # open: the container healthcheck needs it

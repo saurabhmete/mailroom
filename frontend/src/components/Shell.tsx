@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useMe } from "../auth";
+import { useUnreadCount } from "../lib/notifications";
+import { useAppBadge, useOnline } from "../lib/pwa";
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="size-6" aria-hidden>
@@ -27,6 +29,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 /** Page frame: a bottom tab bar on phones, a sidebar from tablet width up. */
 export function Shell() {
   const { data: me } = useMe();
+  const unread = useUnreadCount().data ?? 0;
+  const online = useOnline();
+  useAppBadge(unread);
   return (
     <div className="min-h-dvh md:flex">
       <nav
@@ -36,7 +41,17 @@ export function Shell() {
         <div className="hidden px-3 pb-4 text-lg font-bold text-brand-700 md:block dark:text-brand-500">Mailroom</div>
         {ITEMS.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
-            {item.svg}
+            <span className="relative">
+              {item.svg}
+              {item.to === "/alerts" && unread > 0 && (
+                <span
+                  aria-label={`${unread} unread`}
+                  className="absolute -right-2 -top-1.5 grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4 text-white"
+                >
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </span>
             <span>{item.label}</span>
           </NavLink>
         ))}
@@ -48,6 +63,11 @@ export function Shell() {
         )}
       </nav>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-10">
+        {!online && (
+          <div role="status" className="mb-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            You are offline. What you see may be out of date, and nothing can be saved or sent until you are back online.
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

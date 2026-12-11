@@ -3,6 +3,7 @@
 The app lives under /app/ so its client-side routes (/app/documents/<id>) cannot collide with the JSON API at /documents.
 It is served by the API process itself: same origin, so cookies stay simple and the Origin check passes."""
 import logging
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -10,6 +11,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from starlette.staticfiles import StaticFiles
 
 log = logging.getLogger(__name__)
+mimetypes.add_type("application/manifest+json", ".webmanifest")      # not known to every Python's mimetypes table
 
 # Everything the app needs comes from its own origin, so scripts can be restricted to it: an injected <script> from
 # elsewhere would simply not run. (`blob:` for image previews of photos just taken; no inline script or style.)
@@ -53,6 +55,12 @@ def mount_frontend(app: FastAPI, directory: Path) -> bool:
     @app.get("/app", include_in_schema=False)
     def to_app() -> RedirectResponse:
         return RedirectResponse("/app/")
+
+    @app.post("/app/share", include_in_schema=False)
+    def share_without_worker() -> RedirectResponse:
+        """Photos shared from another app are normally caught by the service worker (public/sw.js). If it is not installed
+        yet the share lands here: the photos cannot be kept, but the person still ends up on the Add screen, not on an error."""
+        return RedirectResponse("/app/add", status_code=303)
 
     @app.get("/app/{path:path}", include_in_schema=False)
     def single_page_app(path: str) -> FileResponse:

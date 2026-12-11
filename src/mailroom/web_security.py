@@ -74,17 +74,17 @@ class BodyLimitMiddleware:
     read is aborted with an HTTPException (FastAPI turns any OTHER exception during body parsing into a vague 400,
     but lets an HTTPException through, which is why this one is used)."""
 
-    def __init__(self, app: ASGIApp, default_limit: int, upload_limit: int, upload_path: str = "/documents"):
+    def __init__(self, app: ASGIApp, default_limit: int, upload_limit: int, upload_paths: tuple[str, ...] = ("/documents",)):
         self.app = app
         self.default_limit = default_limit
         self.upload_limit = upload_limit
-        self.upload_path = upload_path
+        self.upload_paths = upload_paths
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] not in UNSAFE_METHODS:
             await self.app(scope, receive, send)
             return
-        is_upload = scope["method"] == "POST" and scope["path"].rstrip("/") == self.upload_path
+        is_upload = scope["method"] == "POST" and scope["path"].rstrip("/") in self.upload_paths
         limit = self.upload_limit if is_upload else self.default_limit
         message = f"request body larger than {limit // 1024} KiB"
         declared = Headers(scope=scope).get("content-length")

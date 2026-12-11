@@ -6,14 +6,19 @@ import { chromium } from "playwright-core";
 const { BASE, USER_OK, PASS_OK, USER_TEMP, PASS_TEMP, FIXTURES, ONLY } = process.env; // ONLY=desktop-review runs just that part
 const OUT = "/out";
 const problems = [];
-const browser = await chromium.launch({ executablePath: "/usr/bin/chromium-browser", args: ["--no-sandbox"] });
+let quiet = false; // true while a scenario deliberately breaks the network
+// Service workers need a secure page; this lets the plain-http test address count as one (a normal browser would not).
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/chromium-browser",
+  args: ["--no-sandbox", `--unsafely-treat-insecure-origin-as-secure=${BASE}`],
+});
 
 async function newPage(label, options) {
   const context = await browser.newContext(options);
   const page = await context.newPage();
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !m.text().includes("401 (Unauthorized)") && problems.push(`[${label}] console ${m.type()}: ${m.text()}`));
-  page.on("pageerror", (e) => problems.push(`[${label}] page error: ${e.message}`));
-  page.on("requestfailed", (r) => problems.push(`[${label}] request failed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on("console", (m) => !quiet && ["error", "warning"].includes(m.type()) && !m.text().includes("401 (Unauthorized)") && problems.push(`[${label}] console ${m.type()}: ${m.text()}`));
+  page.on("pageerror", (e) => !quiet && problems.push(`[${label}] page error: ${e.message}`));
+  page.on("requestfailed", (r) => !quiet && problems.push(`[${label}] request failed: ${r.url()} ${r.failure()?.errorText}`));
   page.on("response", (r) => r.status() >= 400 && r.status() !== 401 && problems.push(`[${label}] HTTP ${r.status()} ${r.url()}`));
   await page.addInitScript(() =>
     document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI}`)),
@@ -187,6 +192,95 @@ async function runDesktopReview() {
   await deskReview.waitForTimeout(500);
   await shot(deskReview, "28-review-desktop-page2");
   await deskReview.context().close();
+}
+
+// 7. due, alerts, settings, admin, and the installable-app behaviour (ONLY=f456; data is seeded straight into the database)
+if (ONLY === "f456") {
+  const checks = [];
+  const check = (name, ok, detail = "") => checks.push(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  (" + detail + ")" : ""}`);
+  page = await newPage("f456", phone);
+  await login(page, USER_OK, PASS_OK);
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.getByRole("link", { name: "Due" }).click();
+  await page.getByRole("heading", { name: "Due" }).waitFor();
+  await page.getByText("Overdue", { exact: true }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/30-due-phone.png`, fullPage: true });
+  await page.getByRole("link", { name: /Alerts/ }).click();
+  await page.getByRole("heading", { name: "Alerts" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/31-alerts-phone.png`, fullPage: true });
+  await page.getByRole("button", { name: /Payment deadline/ }).first().click();
+  await page.getByRole("button", { name: "Reopen to edit" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/32-letter-confirmed-phone.png`, fullPage: true });
+  await page.getByRole("link", { name: /Settings/ }).click();
+  await page.getByRole("heading", { name: "Settings" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/33-settings-phone.png`, fullPage: true });
+  await page.getByRole("link", { name: "Admin" }).click();
+  await page.getByRole("button", { name: "Add a person" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/34-admin-people-phone.png`, fullPage: true });
+  await page.getByRole("tab", { name: "Activity" }).click();
+  await page.getByText("Signed in").first().waitFor();
+  await page.screenshot({ path: `${OUT}/35-admin-activity-phone.png`, fullPage: true });
+
+  // --- the installable app ---
+  const swState = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.active?.state;
+  });
+  check("service worker registered and active", swState === "activated", String(swState));
+  const manifestName = await page.evaluate(() => fetch("/app/manifest.webmanifest").then((r) => r.json()).then((m) => m.name));
+  check("manifest is reachable and valid JSON", manifestName === "Mailroom", manifestName);
+  const cached = await page.evaluate(async () => {
+    const urls = [];
+    for (const name of await caches.keys()) for (const req of await (await caches.open(name)).keys()) urls.push(new URL(req.url).pathname);
+    return urls;
+  });
+  check("the app shell and assets are cached", cached.some((u) => u === "/app/") && cached.some((u) => u.startsWith("/app/assets/")), `${cached.length} entries`);
+  const leaked = cached.filter((u) => !u.startsWith("/app/") && !u.startsWith("/shared/"));
+  check("NOTHING from the API is cached (private letters)", leaked.length === 0, leaked.join(", ") || "none");
+
+  quiet = true; // the next part deliberately cuts the network
+  await page.context().setOffline(true);
+  await page.reload();
+  const offlineScreen = await page.getByRole("heading", { name: /Can.t reach Mailroom/ }).waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
+  check("the app opens with no connection (shell from the cache) and says it cannot reach the server", offlineScreen);
+  check("it does NOT send an offline person to the sign-in screen", (await page.getByRole("button", { name: "Sign in" }).count()) === 0);
+  await page.screenshot({ path: `${OUT}/36-offline-phone.png` });
+  await page.context().setOffline(false);
+  quiet = false;
+  await page.reload();
+  await page.getByRole("navigation", { name: "Main" }).waitFor();
+
+  const shareResult = await page.evaluate(async () => {
+    const blob = await (await fetch("/app/icons/icon-192.png")).blob();
+    const form = new FormData();
+    form.append("photos", new File([blob], "shared.png", { type: "image/png" }));
+    const response = await fetch("/app/share", { method: "POST", body: form });
+    await response.text(); // read it to the end, so nothing is left in flight when we navigate away
+    return new URL(response.url).pathname + new URL(response.url).search;
+  });
+  check("a shared photo is caught by the worker and redirected to Add", shareResult === "/app/add?shared=1", shareResult);
+  await page.goto(`${BASE}/app/add?shared=1`);
+  await page.getByAltText("Page 1").waitFor({ timeout: 15000 });
+  check("the shared photo appears as page 1 on the Add screen", true);
+  await page.screenshot({ path: `${OUT}/37-shared-into-add-phone.png` });
+  const leftover = await page.evaluate(async () => (await (await caches.open("shared-photos")).keys()).length);
+  check("the shared photo is removed from the cache once read", leftover === 0, `${leftover} left`);
+  await page.context().close();
+
+  page = await newPage("f456-desktop", { viewport: { width: 1280, height: 900 } });
+  await login(page, USER_OK, PASS_OK);
+  await page.getByRole("heading", { name: "Inbox" }).waitFor();
+  await page.getByRole("link", { name: "Due" }).click();
+  await page.getByText("Overdue", { exact: true }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await shot(page, "38-due-desktop");
+  await page.context().close();
+  console.log("CHECKS\n" + checks.join("\n"));
 }
 
 await browser.close();

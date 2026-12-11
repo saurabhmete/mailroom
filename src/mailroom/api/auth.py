@@ -4,11 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from mailroom import security
-from mailroom.auth_deps import current_user
+from mailroom.auth_deps import active_user, current_user
 from mailroom.auth_service import audit, authenticate, end_session, revoke_sessions, start_session
 from mailroom.clock import get_now
 from mailroom.config import Settings, get_settings
@@ -27,6 +27,10 @@ class LoginIn(BaseModel):
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str
+
+
+class UpdateMeIn(BaseModel):
+    display_name: str = Field(min_length=1, max_length=100)
 
 
 class UserOut(BaseModel):
@@ -79,6 +83,35 @@ def logout(request: Request, response: Response, session: Annotated[Session, Dep
 @router.get("/me", response_model=UserOut)
 def me(user: Annotated[User, Depends(current_user)]) -> User:
     return user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(
+    body: UpdateMeIn,
+    user: Annotated[User, Depends(active_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> User:
+    """Change how your name is shown. (Username, role and active status are changed by an administrator.)"""
+    name = body.display_name.strip()
+    if not name:
+        raise HTTPException(422, "the name cannot be empty")
+    user.display_name = name
+    session.commit()
+    return user
+
+
+@router.post("/logout-all", status_code=204)
+def logout_everywhere(
+    response: Response,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
+    """End every login of this account (phone, laptop, a shared computer you forgot to sign out of), including this one."""
+    revoke_sessions(session, user.id)
+    audit(session, "logout_all", actor=user, target=user.username)
+    session.commit()
+    response.delete_cookie(settings.cookie_name, path="/")
 
 
 @router.post("/change-password", response_model=UserOut)

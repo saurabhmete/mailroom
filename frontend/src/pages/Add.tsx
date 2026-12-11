@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../api/client";
 import { Alert, Button, Card } from "../components/ui";
 import { shrinkImage } from "../lib/images";
+import { takeSharedPhotos } from "../lib/shared";
 import { uploadErrorMessage, uploadLetter } from "../lib/upload";
 
 type PagePhoto = { key: number; file: File; preview: string };
@@ -14,6 +15,7 @@ let nextKey = 1;
 
 export function Add() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const meta = useQuery({
     queryKey: ["meta"],
@@ -38,9 +40,7 @@ export function Add() {
 
   const busy = phase !== "idle";
 
-  function addFiles(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(event.target.files ?? []);
-    event.target.value = ""; // allow picking the same photo again later
+  function addFileList(chosen: File[]) {
     if (chosen.length === 0) return;
     setError(null);
     const room = maxPages - pages.length;
@@ -52,6 +52,23 @@ export function Add() {
     }));
     setPages((current) => [...current, ...accepted]);
   }
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.target.files ?? []);
+    event.target.value = ""; // allow picking the same photo again later
+    addFileList(chosen);
+  }
+
+  // Photos shared into the app from another app (Android share sheet) arrive via the service worker: pick them up once.
+  const sharedCount = params.get("shared");
+  useEffect(() => {
+    if (!sharedCount || meta.isPending) return; // wait for the server's page limit, so it applies to these photos too
+    void takeSharedPhotos().then((files) => {
+      addFileList(files);
+      setParams({}, { replace: true }); // so a refresh does not look for them again
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedCount, meta.isPending]);
 
   function remove(key: number) {
     setPages((current) => {

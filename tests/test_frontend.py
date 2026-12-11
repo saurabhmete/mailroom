@@ -19,6 +19,7 @@ def dist(tmp_path):
     (site / "assets" / "app-3f9a1c.js").write_text("console.log('app')")
     (site / "assets" / "app-77b2.css").write_text("body{}")
     (site / "manifest.webmanifest").write_text('{"name": "Mailroom"}')
+    (site / "sw.js").write_text("self.addEventListener('fetch', () => {})")
     (tmp_path / "secret.txt").write_text("top secret")
     return site
 
@@ -102,3 +103,44 @@ def test_the_committed_openapi_file_matches_the_real_api():
     then `npm run gen:api` in frontend/."""
     committed = json.loads((ROOT / "frontend" / "openapi.json").read_text(encoding="utf-8"))
     assert committed == create_app().openapi()
+
+
+def test_the_manifest_has_its_own_content_type(client):
+    r = client.get("/app/manifest.webmanifest")
+    assert r.headers["content-type"].startswith("application/manifest+json")
+    assert r.headers["cache-control"] == "no-cache"
+
+
+def test_the_service_worker_is_never_cached_by_the_browser(client):
+    """A cached worker script would make updates impossible to roll out."""
+    r = client.get("/app/sw.js")
+    assert r.status_code == 200 and "javascript" in r.headers["content-type"]
+    assert r.headers["cache-control"] == "no-cache"
+
+
+def test_a_share_that_reaches_the_server_lands_on_the_add_screen_not_on_an_error(client):
+    big = b"\xff\xd8\xff" + b"0" * 2_000_000                      # a real photo is bigger than an ordinary request may be
+    r = client.post("/app/share", files={"photos": ("p.jpg", big, "image/jpeg")})
+    assert r.status_code == 303 and r.headers["location"] == "/app/add"
+
+
+def test_the_committed_manifest_is_a_valid_installable_manifest():
+    """What browsers check before offering to install, and where the share target must live."""
+    manifest = json.loads((ROOT / "frontend" / "public" / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifest["name"] and manifest["short_name"]
+    assert manifest["display"] == "standalone"
+    assert manifest["start_url"].startswith(manifest["scope"])
+    sizes = {(i["sizes"], i.get("purpose", "any")) for i in manifest["icons"]}
+    assert ("192x192", "any") in sizes and ("512x512", "any") in sizes and ("512x512", "maskable") in sizes
+    for icon in manifest["icons"]:                                          # every icon file exists, under the app's own prefix
+        assert icon["src"].startswith("/app/")
+        assert (ROOT / "frontend" / "public" / icon["src"].removeprefix("/app/")).is_file(), icon["src"]
+    target = manifest["share_target"]
+    assert target["action"].startswith(manifest["scope"]) and target["method"] == "POST"
+    assert target["enctype"] == "multipart/form-data"
+    assert target["params"]["files"][0]["name"] == "photos"                  # the service worker reads the field called "photos"
+
+
+def test_the_service_worker_and_manifest_agree_on_the_share_field():
+    sw = (ROOT / "frontend" / "public" / "sw.js").read_text(encoding="utf-8")
+    assert 'form.getAll("photos")' in sw and '"/app/share"' in sw

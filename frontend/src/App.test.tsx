@@ -40,6 +40,49 @@ describe("route guard", () => {
   });
 });
 
+describe("when the server cannot be reached", () => {
+  it("says so, instead of sending a signed-in person to the sign-in screen", async () => {
+    mockApi({
+      "GET /auth/me": () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    renderApp("/due");
+    expect(await screen.findByRole("heading", { name: "Can’t reach Mailroom" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("treats a server error the same way, and recovers when the person tries again", async () => {
+    let healthy = false;
+    const fetchMock = mockApi({
+      "GET /auth/me": () => (healthy ? json(USER) : json({ detail: "boom" }, { status: 500 })),
+      "GET /notifications": () => json({ items: [], unread_count: 0 }),
+      "GET /documents": () => json({ items: [], total: 0 }),
+    });
+    renderApp("/");
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Can’t reach Mailroom" })).toBeInTheDocument(); // still down
+    healthy = true;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Inbox" })).toBeInTheDocument();
+    expect(callsTo(fetchMock, "GET /auth/me").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("mentions being offline when the browser knows it is", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    mockApi({ "GET /auth/me": () => json({ detail: "x" }, { status: 500 }) });
+    renderApp("/");
+    expect(await screen.findByText(/You seem to be offline/)).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("a real 'not signed in' answer still goes to the sign-in screen", async () => {
+    mockApi(anonymous);
+    renderApp("/");
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+});
+
 describe("login", () => {
   it("signs in and shows the inbox", async () => {
     mockApi({ ...anonymous, "POST /auth/login": () => json(USER) });

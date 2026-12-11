@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
 from mailroom.auth_deps import active_user
 from mailroom.clock import get_now, get_today
@@ -27,6 +27,7 @@ class DeadlineOut(BaseModel):
     description: str
     quote: str                 # what the letter says, so the date can be checked against its source
     page: int
+    sender: str | None         # who the letter is from, for lists
     warnings: list[str]        # why the engine did not arm reminders (empty = nothing suspicious)
     reminders_armed: bool
     status: DeadlineStatus
@@ -50,7 +51,7 @@ def list_deadlines(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DeadlineList:
     """Soonest first. Defaults to open deadlines: the 'what do I have to do' list."""
-    query = owned_deadlines(user)
+    query = owned_deadlines(user).options(contains_eager(Deadline.document))
     if status is not None:
         query = query.where(Deadline.status == status)
     if due_from is not None:

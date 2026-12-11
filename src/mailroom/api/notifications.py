@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from mailroom.auth_deps import active_user
 from mailroom.clock import get_now
@@ -20,6 +20,7 @@ class NotificationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     deadline_id: uuid.UUID | None
+    document_id: uuid.UUID | None     # the letter it is about, to open it from the list
     title: str
     body: str
     priority: str
@@ -40,7 +41,7 @@ def list_notifications(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> NotificationList:
     """Newest first. The portal polls `?unread=true` and shows `unread_count` as a badge."""
-    query = owned_notifications(user)
+    query = owned_notifications(user).options(selectinload(Notification.deadline))
     if unread:
         query = query.where(Notification.read_at.is_(None))
     items = session.scalars(query.order_by(Notification.created_at.desc(), Notification.id).limit(limit)).all()
