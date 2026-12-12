@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
 
 /* Design tokens. Colours are variables that change under prefers-color-scheme, so components say `bg-surface text-ink`
    once and never carry a `dark:` variant. Warm paper and ink instead of the default grey-blue; one accent (pen blue) for
@@ -61,15 +62,14 @@
   --color-warn-soft: var(--warn-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
-  --font-serif: "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
   --radius-control: 0.625rem;
   --radius-group: 0.875rem;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-feature-settings: "ss01", "cv11";
 }
 
 body {

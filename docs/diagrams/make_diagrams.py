@@ -8,8 +8,20 @@ OUT = Path(__file__).resolve().parent.parent / "img"
 PAPER, SURFACE, SUNKEN, LINE, STRONG = "#f3f1eb", "#fbfaf6", "#eae7de", "#d9d4c6", "#b9b3a1"
 INK, INK2, INK3 = "#1c1b18", "#4a473f", "#6e6a5e"
 ACCENT, ACCENT_SOFT, WARN, DANGER = "#25418f", "#e3e7f3", "#85560a", "#a8321a"
-SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-SERIF = "Georgia, 'Iowan Old Style', 'Times New Roman', serif"
+# The same two typefaces as the app (Atkinson Hyperlegible Next, Newsreader), embedded as small subsets so the diagrams look
+# the same everywhere, including on GitHub, where an SVG shown as an image cannot load web fonts.
+SANS = "'Mailroom Sans', sans-serif"
+SERIF = "'Mailroom Serif', serif"
+FONTS = Path(__file__).resolve().parent / "fonts"
+
+
+def font_face():
+    import base64
+    faces = []
+    for family, file, weight in [("Mailroom Sans", "atkinson-hyperlegible-next-subset.woff2", "200 800"), ("Mailroom Serif", "newsreader-subset.woff2", "500")]:
+        data = base64.b64encode((FONTS / file).read_bytes()).decode()
+        faces.append(f"@font-face{{font-family:'{family}';font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2');}}")
+    return "".join(faces)
 
 
 class Svg:
@@ -43,7 +55,7 @@ class Svg:
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" role="img" aria-labelledby="t d">
   <title id="t">{escape(self.title)}</title>
   <desc id="d">{escape(self.desc)}</desc>
-  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 Z" fill="{INK2}"/></marker></defs>
+  <defs><style>{font_face()}</style><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 Z" fill="{INK2}"/></marker></defs>
   <rect width="{self.w}" height="{self.h}" rx="14" fill="{PAPER}"/>
   {body}
 </svg>
@@ -137,7 +149,7 @@ steps = [
     ("2", "Read", "Worker + model", ["All pages in ONE call, so", "totals on page 2 are seen", "Answer must match a strict", "schema, or it is rejected", "Amounts unsigned; code", "decides the sign"]),
     ("3", "Review", "You", ["Page beside the values;", "each shows its quote", "You edit a copy; the model's", "answer is kept untouched", "Nothing is final until", "you confirm"]),
     ("4", "Confirm", "Code: three engines", ["Only printed dates count;", "'will be debited' is flagged", "Costs: positive = you pay,", "negative = money back", "kWh and m³ kept apart", "from euros"]),
-    ("5", "Remind", "Worker, every 5 min", ["Reminders become in-app", "notifications; a missed tick", "is caught up, not skipped", "No push or email by design:", "the app is the only", "surface"]),
+    ("5", "Remind", "Worker, every 5 min", ["Reminders become in-app", "notifications", "A missed tick is caught up,", "never skipped", "No push or e-mail, by design:", "the app is the only surface"]),
 ]
 x0, w, gap = 40, 204, 22
 for i, (n, name, who, items) in enumerate(steps):

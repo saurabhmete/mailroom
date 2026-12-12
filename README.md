@@ -84,7 +84,7 @@ The app is built phone-first (the camera is the main input) and widens into a si
   </tr>
 </table>
 
-The design is deliberately quiet: warm paper and ink instead of a default blue-grey palette, one serif for page titles and system type everywhere else, hairlines instead of shadows, one accent colour for links and selection, and red, amber and green only where they mean something (overdue, needs review, done). Figures use tabular numerals so amounts line up.
+The design is deliberately quiet: warm paper and ink instead of a default blue-grey palette, Newsreader (a serif) for page titles and Atkinson Hyperlegible Next, a typeface designed for legibility, for everything else, both self-hosted; no system-font stack and none of the usual interface defaults, hairlines instead of shadows, one accent colour for links and selection, and red, amber and green only where they mean something (overdue, needs review, done). Figures use tabular numerals so amounts line up.
 
 ## Try it with demo data
 
