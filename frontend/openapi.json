@@ -400,6 +400,206 @@
         "title": "ConfirmResult",
         "type": "object"
       },
+      "Consumption": {
+        "properties": {
+          "label": {
+            "description": "What was used, exactly as printed, e.g. 'Heizung', 'Erdgas', 'Kaltwasser', 'Strom'.",
+            "title": "Label",
+            "type": "string"
+          },
+          "page": {
+            "description": "1-based page number where it appears.",
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "The consumed amount exactly as printed, a plain number (9870 for '9.870 kWh'). Never compute or convert it.",
+            "title": "Quantity",
+            "type": "number"
+          },
+          "quote": {
+            "description": "Verbatim snippet of the letter that states this consumption.",
+            "title": "Quote",
+            "type": "string"
+          },
+          "unit": {
+            "description": "The unit exactly as printed, e.g. 'kWh', 'm\u00b3', 'MWh', 'Einheiten'.",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "quantity",
+          "unit",
+          "quote",
+          "page"
+        ],
+        "title": "Consumption",
+        "type": "object"
+      },
+      "ConsumptionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumptionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ConsumptionList",
+        "type": "object"
+      },
+      "ConsumptionOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "effective_date": {
+            "format": "date",
+            "title": "Effective Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "category",
+          "label",
+          "quantity",
+          "unit",
+          "period_start",
+          "period_end",
+          "effective_date",
+          "quote",
+          "page",
+          "sender"
+        ],
+        "title": "ConsumptionOut",
+        "type": "object"
+      },
+      "ConsumptionSummary": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/UsagePoint"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "units": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "units",
+          "categories",
+          "series"
+        ],
+        "title": "ConsumptionSummary",
+        "type": "object"
+      },
       "CostList": {
         "properties": {
           "items": {
@@ -2010,6 +2210,39 @@
         "title": "UpdateUserIn",
         "type": "object"
       },
+      "UsagePoint": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "number"
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "category",
+          "unit",
+          "quantity",
+          "records"
+        ],
+        "title": "UsagePoint",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "display_name": {
@@ -2078,6 +2311,14 @@
             "$ref": "#/components/schemas/SourcedNum",
             "description": "The final balance amount exactly as printed, always positive (never a minus sign)."
           },
+          "consumptions": {
+            "description": "Every consumption (Verbrauch) figure the statement prints, e.g. kWh of heating or m\u00b3 of water, on ALL pages. Only figures that are printed; empty list if the statement prints none. Do not add up or convert anything.",
+            "items": {
+              "$ref": "#/components/schemas/Consumption"
+            },
+            "title": "Consumptions",
+            "type": "array"
+          },
           "line_item_amounts": {
             "description": "Amount of every individual cost line on ALL pages, excluding totals, prepayments and balance.",
             "items": {
@@ -2114,7 +2355,8 @@
           "prepayments_eur",
           "balance_eur",
           "line_item_amounts",
-          "line_items"
+          "line_items",
+          "consumptions"
         ],
         "title": "UtilityFacts",
         "type": "object"
@@ -2630,6 +2872,230 @@
         "summary": "Update Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/consumption": {
+      "get": {
+        "operationId": "list_consumption_consumption_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Consumption",
+        "tags": [
+          "consumption"
+        ]
+      }
+    },
+    "/consumption/summary": {
+      "get": {
+        "operationId": "consumption_summary_consumption_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "default": "year",
+              "enum": [
+                "year",
+                "month"
+              ],
+              "title": "Group",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consumption Summary",
+        "tags": [
+          "consumption"
         ]
       }
     },

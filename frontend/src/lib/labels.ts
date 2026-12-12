@@ -123,6 +123,7 @@ export const COST_CATEGORY_LABEL: Record<string, string> = {
   garden: "Garden",
   elevator: "Elevator",
   common_electricity: "Common electricity",
+  electricity: "Electricity",
   chimney: "Chimney sweep",
   cable_tv: "Cable and antenna",
   other: "Other costs",
@@ -135,6 +136,11 @@ export const costCategoryLabel = (category: string) => COST_CATEGORY_LABEL[categ
 /** "1.234,50 €", with a minus sign for money you get back. */
 export function formatEuro(amount: number): string {
   return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(amount);
+}
+
+/** "9.870,5", for a quantity such as kWh. */
+export function formatNumber(n: number): string {
+  return new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(n);
 }
 
 export const LANGUAGE_NAME: Record<string, string> = { en: "English", de: "Deutsch (German)", hi: "हिन्दी (Hindi)", mr: "मराठी (Marathi)" };

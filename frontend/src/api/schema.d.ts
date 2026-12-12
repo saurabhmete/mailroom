@@ -206,6 +206,40 @@ export interface paths {
         patch: operations["update_me_auth_me_patch"];
         trace?: never;
     };
+    "/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Consumption */
+        get: operations["list_consumption_consumption_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/consumption/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumption Summary */
+        get: operations["consumption_summary_consumption_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/costs": {
         parameters: {
             query?: never;
@@ -853,6 +887,86 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Consumption */
+        Consumption: {
+            /**
+             * Label
+             * @description What was used, exactly as printed, e.g. 'Heizung', 'Erdgas', 'Kaltwasser', 'Strom'.
+             */
+            label: string;
+            /**
+             * Page
+             * @description 1-based page number where it appears.
+             */
+            page: number;
+            /**
+             * Quantity
+             * @description The consumed amount exactly as printed, a plain number (9870 for '9.870 kWh'). Never compute or convert it.
+             */
+            quantity: number;
+            /**
+             * Quote
+             * @description Verbatim snippet of the letter that states this consumption.
+             */
+            quote: string;
+            /**
+             * Unit
+             * @description The unit exactly as printed, e.g. 'kWh', 'm³', 'MWh', 'Einheiten'.
+             */
+            unit: string;
+        };
+        /** ConsumptionList */
+        ConsumptionList: {
+            /** Items */
+            items: components["schemas"]["ConsumptionOut"][];
+            /** Total */
+            total: number;
+        };
+        /** ConsumptionOut */
+        ConsumptionOut: {
+            /** Category */
+            category: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Page */
+            page: number | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Quote */
+            quote: string | null;
+            /** Sender */
+            sender: string | null;
+            /** Unit */
+            unit: string;
+        };
+        /** ConsumptionSummary */
+        ConsumptionSummary: {
+            /** Categories */
+            categories: string[];
+            /** Series */
+            series: components["schemas"]["UsagePoint"][];
+            /** Units */
+            units: string[];
+        };
         /** CostList */
         CostList: {
             /** Items */
@@ -1455,6 +1569,19 @@ export interface components {
             is_active?: boolean | null;
             role?: components["schemas"]["UserRole"] | null;
         };
+        /** UsagePoint */
+        UsagePoint: {
+            /** Category */
+            category: string;
+            /** Period */
+            period: string;
+            /** Quantity */
+            quantity: number;
+            /** Records */
+            records: number;
+            /** Unit */
+            unit: string;
+        };
         /** UserOut */
         UserOut: {
             /** Display Name */
@@ -1486,6 +1613,11 @@ export interface components {
             balance_direction?: ("owed" | "credit") | null;
             /** @description The final balance amount exactly as printed, always positive (never a minus sign). */
             balance_eur: components["schemas"]["SourcedNum"];
+            /**
+             * Consumptions
+             * @description Every consumption (Verbrauch) figure the statement prints, e.g. kWh of heating or m³ of water, on ALL pages. Only figures that are printed; empty list if the statement prints none. Do not add up or convert anything.
+             */
+            consumptions: components["schemas"]["Consumption"][];
             /**
              * Line Item Amounts
              * @description Amount of every individual cost line on ALL pages, excluding totals, prepayments and balance.
@@ -1878,6 +2010,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_consumption_consumption_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                unit?: string | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consumption_summary_consumption_summary_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                unit?: string | null;
+                from?: string | null;
+                to?: string | null;
+                group?: "year" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionSummary"];
                 };
             };
             /** @description Validation Error */

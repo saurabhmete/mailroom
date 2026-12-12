@@ -65,7 +65,7 @@ export function Inbox() {
         </Link>
       </div>
 
-      <div role="tablist" aria-label="Filter letters" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div role="tablist" aria-label="Filter letters" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         {FILTERS.map((f) => (
           <button
             key={f.key}

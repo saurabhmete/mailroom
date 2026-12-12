@@ -137,6 +137,27 @@ class CostRecord(Base):
     document: Mapped["Document"] = relationship()
 
 
+class ConsumptionRecord(Base):
+    """One consumption figure (kWh, m³, ...) from a CONFIRMED utility statement (decision 023). Kept apart from money
+    (`CostRecord`) because a quantity must never be summed with euros, nor kWh with m³."""
+    __tablename__ = "consumption_records"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(200), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    unit: Mapped[str] = mapped_column(String(20), nullable=False)
+    period_start: Mapped[date | None] = mapped_column(Date)
+    period_end: Mapped[date | None] = mapped_column(Date)
+    effective_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    quote: Mapped[str | None] = mapped_column(Text)
+    page: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    document: Mapped["Document"] = relationship()
+
+
 class DeadlineStatus(enum.StrEnum):
     OPEN = "open"
     DONE = "done"            # the user did it

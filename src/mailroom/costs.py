@@ -13,7 +13,7 @@ from mailroom.extraction.schema import Extraction
 # First match wins, so order matters ("Gebäudereinigung" is cleaning, "Gebäudeversicherung" insurance).
 # Keywords are matched as lowercase substrings of the label as printed in the letter.
 _CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
-    ("heating", ("heiz", "wärme", "waerme", "brennstoff", "fernwärme")),
+    ("heating", ("heiz", "wärme", "waerme", "brennstoff", "fernwärme", "erdgas")),
     ("water", ("wasser", "abwasser")),
     ("waste", ("müll", "muell", "abfall")),
     ("insurance", ("versicherung",)),
@@ -22,7 +22,8 @@ _CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
     ("cleaning", ("reinigung",)),
     ("garden", ("garten", "grünanlage", "gruenanlage")),
     ("elevator", ("aufzug", "fahrstuhl")),
-    ("common_electricity", ("allgemeinstrom", "treppenlicht", "beleuchtung", "strom")),
+    ("common_electricity", ("allgemeinstrom", "treppenlicht", "beleuchtung", "hausstrom")),
+    ("electricity", ("strom",)),     # after the common-area words above: "Allgemeinstrom" also contains "strom"
     ("chimney", ("schornstein",)),
     ("cable_tv", ("kabel", "antenne")),
 ]
@@ -137,3 +138,59 @@ def derive_costs(r: Extraction) -> CostResult:
             records.append(CostDraft(HEALTH_PREMIUM, "Monthly premium from the change", new_amount, when, when, None,
                                      h.new_rate.quote, h.new_rate.page))
     return CostResult(records, notes)
+
+
+# ---- consumption (decision 023): physical quantities, kept apart from money so they are never summed with it ----
+_UNIT_NAMES = {"kwh": "kWh", "mwh": "MWh", "m3": "m³", "m³": "m³", "cbm": "m³", "l": "l", "liter": "l", "litre": "l"}
+
+
+@dataclass(frozen=True)
+class ConsumptionDraft:
+    category: str
+    label: str
+    quantity: Decimal                # 3 decimals, in `unit`
+    unit: str
+    effective_date: date
+    period_start: date | None = None
+    period_end: date | None = None
+    quote: str | None = None
+    page: int | None = None
+
+
+@dataclass(frozen=True)
+class ConsumptionResult:
+    records: list[ConsumptionDraft]
+    notes: list[str]
+
+
+def normalize_unit(unit: str, quantity: Decimal) -> tuple[str, Decimal]:
+    """'m3' / 'cbm' -> m³, 'KWH' -> kWh. MWh is converted to kWh so one chart never mixes the two; any other unit is kept
+    as printed (a chart groups by unit, so it can never add kWh to m³)."""
+    cleaned = unit.strip()
+    name = _UNIT_NAMES.get(cleaned.lower().replace(" ", ""), cleaned)
+    if name == "MWh":
+        return "kWh", quantity * 1000
+    return name, quantity
+
+
+def derive_consumption(r: Extraction) -> ConsumptionResult:
+    """Consumption figures of a confirmed utility statement. Same dating rule as the costs: end of the billing period,
+    else its start, else the letter date."""
+    records: list[ConsumptionDraft] = []
+    notes: list[str] = []
+    if r.doc_type != "utility_statement" or not r.utility:
+        return ConsumptionResult(records, notes)
+    u = r.utility
+    start, end = _date(u.period_start.value), _date(u.period_end.value)
+    effective = end or start or _date(r.letter_date.value)
+    if u.consumptions and effective is None:
+        notes.append("utility statement has no billing period and no letter date: consumption was not recorded")
+        return ConsumptionResult(records, notes)
+    for c in u.consumptions:
+        if not c.unit.strip() or c.quantity < 0:
+            notes.append(f"consumption '{c.label}' has no unit or a negative amount: it was left out")
+            continue
+        qty = Decimal(str(c.quantity)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+        unit, qty = normalize_unit(c.unit, qty)
+        records.append(ConsumptionDraft(categorize(c.label), c.label, qty, unit, effective, start, end, c.quote, c.page))
+    return ConsumptionResult(records, notes)

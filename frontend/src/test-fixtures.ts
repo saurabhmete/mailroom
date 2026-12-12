@@ -21,6 +21,7 @@ export const extraction = {
       { label: "Wasser/Abwasser", amount_eur: 288.1 },
       { label: "Hausmeister", amount_eur: 389.7 },
     ],
+    consumptions: [{ label: "Heizung", quantity: 9870, unit: "kWh", quote: "9.870 kWh", page: 1 }],
   },
   health: null,
   tax: null,

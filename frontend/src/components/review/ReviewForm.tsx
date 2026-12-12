@@ -3,6 +3,7 @@ import { withBlockFor, DOC_TYPES, type Extraction } from "../../lib/extraction";
 import { docTypeLabel } from "../../lib/labels";
 import { Card, Select, Textarea } from "../ui";
 import { DeadlinesEditor } from "./DeadlinesEditor";
+import { ConsumptionEditor } from "./ConsumptionEditor";
 import { LineItemsEditor } from "./LineItemsEditor";
 import { SourcedNumber, SourcedText } from "./fields";
 
@@ -52,6 +53,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
             <option value="credit">Credit (Guthaben)</option>
           </Select>
           <LineItemsEditor utility={draft.utility} onChange={(utility) => set({ utility })} />
+          <ConsumptionEditor utility={draft.utility} onChange={(utility) => set({ utility })} />
         </Card>
       )}
 

@@ -136,7 +136,7 @@ export function Letter() {
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
             {doc.pages.length} {doc.pages.length === 1 ? "page" : "pages"}
           </h2>
-          <div className="flex gap-3 overflow-x-auto pb-1">
+          <div className="flex gap-3 overflow-x-auto py-1">
             {doc.pages.map((page) => (
               <a key={page.page_number} href={page.url} target="_blank" rel="noreferrer" className="shrink-0">
                 <img

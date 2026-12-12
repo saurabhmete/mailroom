@@ -184,7 +184,7 @@ Feasibility test with **synthetic** German letters rendered as fake phone photos
 - **Encryption at rest covers the page files and database dumps, not the database itself** (extracted facts, summaries, names): see "Encryption at rest". The key sits on the same machine. Backups are on the same disk unless you copy them elsewhere.
 - A worker that dies mid-job leaves its letter waiting for up to ~25 minutes; then it is queued again, and after three lost jobs it is marked failed (decision 017).
 - **Duplicate detection** only catches the same files sent twice, not a new photo of the same paper.
-- **Cost categories** come from a small German keyword table; unfamiliar cost lines land in "Other costs". Consumption (e.g. heating kWh) is not extracted. Translated summaries are machine translations of the English summary and can contain mistakes.
+- **Cost categories** come from a small German keyword table; unfamiliar cost lines land in "Other costs". Usage (kWh, m³) is read from utility statements and charted per unit, never mixed with money; letters confirmed before it existed have none until they are read again. Translated summaries are machine translations of the English summary and can contain mistakes.
 - Letters are sent to a third-party LLM API. Read your provider's data-use terms before uploading anything real.
 
 ## Roadmap

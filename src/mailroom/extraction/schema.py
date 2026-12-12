@@ -54,6 +54,14 @@ class LineItem(BaseModel):
     amount_eur: float = Field(description="This line's amount as printed, a plain positive number.")
 
 
+class Consumption(BaseModel):
+    label: str = Field(description="What was used, exactly as printed, e.g. 'Heizung', 'Erdgas', 'Kaltwasser', 'Strom'.")
+    quantity: float = Field(description="The consumed amount exactly as printed, a plain number (9870 for '9.870 kWh'). Never compute or convert it.")
+    unit: str = Field(description="The unit exactly as printed, e.g. 'kWh', 'm³', 'MWh', 'Einheiten'.")
+    quote: str = Field(description="Verbatim snippet of the letter that states this consumption.")
+    page: int = Field(ge=1, description="1-based page number where it appears.")
+
+
 class UtilityFacts(BaseModel):
     period_start: SourcedDate
     period_end: SourcedDate
@@ -74,13 +82,17 @@ class UtilityFacts(BaseModel):
         "The same cost lines as line_item_amounts, each with its printed label, in the order of the letter, on ALL pages. "
         "Excluding totals, prepayments and balance."))
 
+    consumptions: list[Consumption] = Field(description=(
+        "Every consumption (Verbrauch) figure the statement prints, e.g. kWh of heating or m³ of water, on ALL pages. "
+        "Only figures that are printed; empty list if the statement prints none. Do not add up or convert anything."))
+
     @model_validator(mode="before")
     @classmethod
-    def _older_data_has_no_line_items(cls, data):
-        """Letters read before line items existed have none stored; they must still load (required for the model, so it
-        always answers it, but optional for old stored data)."""
-        if isinstance(data, dict) and "line_items" not in data:
-            return {**data, "line_items": []}
+    def _older_data_lacks_newer_fields(cls, data):
+        """Letters read before line items / consumptions existed have none stored; they must still load (required for
+        the model, so it always answers them, but optional for old stored data)."""
+        if isinstance(data, dict):
+            return {"line_items": [], "consumptions": [], **data}
         return data
 
 

@@ -1,9 +1,9 @@
 """Persisting derived cost records. Called inside the confirm/reopen transactions (the caller commits)."""
 from sqlalchemy import delete
 
-from mailroom.costs import derive_costs
+from mailroom.costs import derive_consumption, derive_costs
 from mailroom.extraction.schema import Extraction
-from mailroom.models import CostRecord, Document
+from mailroom.models import ConsumptionRecord, CostRecord, Document
 
 
 def replace_costs(session, doc: Document) -> list[str]:
@@ -15,12 +15,19 @@ def replace_costs(session, doc: Document) -> list[str]:
         session.add(CostRecord(document_id=doc.id, category=d.category, label=d.label[:200], amount=d.amount,
                                period_start=d.period_start, period_end=d.period_end, effective_date=d.effective_date,
                                quote=d.quote, page=d.page))
-    return result.notes
+    usage = derive_consumption(Extraction.model_validate(doc.reviewed))
+    session.execute(delete(ConsumptionRecord).where(ConsumptionRecord.document_id == doc.id))
+    for c in usage.records:
+        session.add(ConsumptionRecord(document_id=doc.id, category=c.category, label=c.label[:200], quantity=c.quantity,
+                                      unit=c.unit[:20], period_start=c.period_start, period_end=c.period_end,
+                                      effective_date=c.effective_date, quote=c.quote, page=c.page))
+    return result.notes + usage.notes
 
 
 def remove_costs(session, doc: Document) -> None:
     """On reopen: the figures came from a review that is being changed; confirming again recreates them."""
     session.execute(delete(CostRecord).where(CostRecord.document_id == doc.id))
+    session.execute(delete(ConsumptionRecord).where(ConsumptionRecord.document_id == doc.id))
 
 
 def backfill_costs(session) -> tuple[int, int]:

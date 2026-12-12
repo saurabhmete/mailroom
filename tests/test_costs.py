@@ -12,7 +12,9 @@ from mailroom.costs import (
     TAX_REFUND,
     TOTAL,
     categorize,
+    derive_consumption,
     derive_costs,
+    normalize_unit,
     parse_eur,
 )
 from mailroom.extraction.schema import Extraction
@@ -29,11 +31,13 @@ def letter(doc_type="generic", **blocks):
 
 
 def utility(direction="owed", balance=215.40, items=(("Heizung (Verbrauch 9.870 kWh)", 812.40), ("Wasser/Abwasser", 356.20)),
-            start="2024-01-01", end="2024-12-31"):
+            start="2024-01-01", end="2024-12-31",
+            consumptions=(("Heizung", 9870, "kWh"), ("Kaltwasser", 62.5, "m³"))):
     return letter("utility_statement", utility={
         "period_start": sourced(start), "period_end": sourced(end), "total_costs_eur": sourced(2184.60),
         "prepayments_eur": sourced(2400.0), "balance_eur": sourced(balance), "balance_direction": direction,
-        "line_item_amounts": [a for _, a in items], "line_items": [{"label": l, "amount_eur": a} for l, a in items]})
+        "line_item_amounts": [a for _, a in items], "line_items": [{"label": l, "amount_eur": a} for l, a in items],
+        "consumptions": [{"label": l, "quantity": q, "unit": u, "quote": f"{l} {q} {u}", "page": 1} for l, q, u in consumptions]})
 
 
 def by_category(result):
@@ -107,7 +111,7 @@ def test_generic_letters_make_no_cost_records():
 @pytest.mark.parametrize("label,category", [
     ("Heizung (Verbrauch 9.870 kWh)", "heating"), ("Wasser/Abwasser", "water"), ("Müllabfuhr", "waste"),
     ("Gebäudeversicherung", "insurance"), ("Grundsteuer", "property_tax"), ("Hausmeister", "caretaker"),
-    ("Gebäudereinigung", "cleaning"), ("Allgemeinstrom", "common_electricity"), ("Aufzug", "elevator"),
+    ("Gebäudereinigung", "cleaning"), ("Allgemeinstrom", "common_electricity"), ("Strom (Arbeits- und Grundpreis)", "electricity"), ("Aufzug", "elevator"),
     ("Sonstiges", "other"), ("", "other")])
 def test_labels_are_sorted_into_categories(label, category):
     assert categorize(label) == category
@@ -117,3 +121,48 @@ def test_labels_are_sorted_into_categories(label, category):
                                         ("1,70 %", None), ("abc", None), (None, None)])
 def test_parse_eur(text, value):
     assert parse_eur(text) == (Decimal(value) if value else None)
+
+
+# ---- consumption (decision 023) ----
+def test_consumption_records_carry_quantity_unit_and_period():
+    out = derive_consumption(utility())
+    assert out.notes == []
+    heating, water = out.records
+    assert (heating.category, heating.quantity, heating.unit) == ("heating", Decimal("9870.000"), "kWh")
+    assert (water.category, water.quantity, water.unit) == ("water", Decimal("62.500"), "m³")
+    assert heating.effective_date == date(2024, 12, 31) and heating.period_start == date(2024, 1, 1)
+    assert heating.quote == "Heizung 9870 kWh" and heating.page == 1
+
+
+@pytest.mark.parametrize("unit,qty,expected", [("KWH", "5", ("kWh", "5")), ("m3", "2", ("m³", "2")), ("cbm", "2", ("m³", "2")),
+                                               ("MWh", "1.5", ("kWh", "1500.0")), (" Einheiten ", "7", ("Einheiten", "7"))])
+def test_units_are_normalised_and_mwh_becomes_kwh(unit, qty, expected):
+    assert normalize_unit(unit, Decimal(qty)) == (expected[0], Decimal(expected[1]))
+
+
+def test_consumption_without_unit_or_negative_is_left_out_with_a_note():
+    out = derive_consumption(utility(consumptions=(("Heizung", 100, " "), ("Wasser", -3, "m³"), ("Strom", 50, "kWh"))))
+    assert [r.label for r in out.records] == ["Strom"]
+    assert len(out.notes) == 2
+
+
+def test_consumption_only_for_utility_statements_and_not_in_costs():
+    assert derive_consumption(letter()).records == []
+    assert all(r.category not in ("heating",) or r.amount != Decimal("9870") for r in derive_costs(utility()).records)
+
+
+def test_older_extractions_without_consumptions_still_load():
+    data = utility().model_dump(mode="json")
+    del data["utility"]["consumptions"]
+    assert derive_consumption(Extraction.model_validate(data)).records == []
+
+
+def test_consumption_without_any_date_is_not_recorded():
+    data = utility(start=None, end=None).model_dump(mode="json")
+    data["letter_date"]["value"] = None
+    out = derive_consumption(Extraction.model_validate(data))
+    assert out.records == [] and out.notes
+
+
+def test_erdgas_is_heating():
+    assert categorize("Erdgas") == "heating"

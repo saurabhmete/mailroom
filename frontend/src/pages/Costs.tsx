@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
 import { BarChart } from "../components/BarChart";
+import { UsageCard } from "../components/UsageCard";
 import { Alert, Card, Spinner } from "../components/ui";
 import { costCategoryLabel, formatDate, formatEuro } from "../lib/labels";
 
@@ -114,6 +115,8 @@ export function Costs() {
               Positive amounts are what you pay; green bars are money you got back. A bar sits at the end of the period the letter covers.
             </p>
           </Card>
+
+          <UsageCard group={group} />
 
           <Card className="space-y-2">
             <h2 className="text-lg font-semibold">Where the figures come from</h2>

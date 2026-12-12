@@ -124,3 +124,61 @@ def test_backfill_creates_records_for_letters_confirmed_before_costs_existed(cli
     assert backfill_costs(session) == (1, 5)
     assert backfill_costs(session) == (1, 5)                 # repeating never doubles anything
     assert count_costs(session, d) == 5
+
+
+# ---- consumption (decision 023) ----
+def count_usage(session, doc):
+    return session.scalar(text("select count(*) from consumption_records where document_id = :i"), {"i": doc.id})
+
+
+def test_confirm_creates_consumption_and_reopen_removes_it(client, session, tmp_path):
+    d = utility_doc(session, tmp_path)
+    assert client.post(f"/documents/{d.id}/confirm").status_code == 200
+    assert count_usage(session, d) == 2
+    body = client.get("/consumption").json()
+    assert body["total"] == 2
+    heating = next(i for i in body["items"] if i["category"] == "heating")
+    assert (heating["quantity"], heating["unit"], heating["effective_date"]) == (9870.0, "kWh", "2024-12-31")
+    assert heating["quote"] == "Heizung 9870 kWh" and heating["sender"] == "Sender GmbH"
+    client.post(f"/documents/{d.id}/reopen")
+    assert count_usage(session, d) == 0
+
+
+def test_confirming_twice_never_doubles_consumption(client, session, tmp_path):
+    d = utility_doc(session, tmp_path)
+    client.post(f"/documents/{d.id}/confirm")
+    client.post(f"/documents/{d.id}/reopen")
+    client.post(f"/documents/{d.id}/confirm")
+    assert count_usage(session, d) == 2
+
+
+def test_consumption_summary_sums_per_unit_and_never_across_units(client, session, tmp_path):
+    for end in ("2023-12-31", "2024-12-31"):
+        client.post(f"/documents/{utility_doc(session, tmp_path, end=end, start=end[:4] + '-01-01', consumptions=(('Heizung', 1000, 'kWh'), ('Strom', 500, 'kWh'), ('Wasser', 40, 'm3'))).id}/confirm")
+    s = client.get("/consumption/summary").json()
+    assert s["units"] == ["kWh", "m³"]
+    kwh = [p for p in s["series"] if p["unit"] == "kWh" and p["period"] == "2024"]
+    assert {(p["category"], p["quantity"]) for p in kwh} == {("heating", 1000.0), ("electricity", 500.0)}
+    assert [p["quantity"] for p in s["series"] if p["unit"] == "m³" and p["period"] == "2023"] == [40.0]
+    only_water = client.get("/consumption/summary", params={"unit": "m³", "from": "2024-01-01"}).json()
+    assert {p["period"] for p in only_water["series"]} == {"2024"} and only_water["units"] == ["kWh", "m³"]
+
+
+def test_consumption_is_private_and_needs_a_login(session, tmp_path):
+    cora, dan = build(session, tmp_path, "cora"), build(session, tmp_path, "dan")
+    cora.post(f"/documents/{utility_doc(session, tmp_path).id}/confirm")
+    assert cora.get("/consumption").json()["total"] == 2
+    assert dan.get("/consumption").json() == {"items": [], "total": 0}
+    assert dan.get("/consumption/summary").json() == {"units": [], "categories": [], "series": []}
+    anonymous = TestClient(create_app())
+    assert anonymous.get("/consumption").status_code == 401 and anonymous.get("/consumption/summary").status_code == 401
+
+
+def test_backfill_also_creates_consumption(client, session, tmp_path):
+    from mailroom.cost_service import backfill_costs
+    d = utility_doc(session, tmp_path)
+    client.post(f"/documents/{d.id}/confirm")
+    session.execute(text("delete from consumption_records"))
+    session.commit()
+    backfill_costs(session)
+    assert count_usage(session, d) == 2
