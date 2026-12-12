@@ -4,9 +4,9 @@ import { Card } from "../components/ui";
 export function Placeholder({ title, step }: { title: string; step: string }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-4 text-2xl font-bold">{title}</h1>
+      <h1 className="page-title mb-4">{title}</h1>
       <Card>
-        <p className="text-slate-600 dark:text-slate-300">This screen is built in step {step}.</p>
+        <p className="text-ink-2">This screen is built in step {step}.</p>
       </Card>
     </div>
   );

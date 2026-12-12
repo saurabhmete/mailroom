@@ -72,7 +72,7 @@ export function Letter() {
     return (
       <Card>
         <p className="font-semibold">Letter not found.</p>
-        <Link to="/" className="text-brand-700 dark:text-brand-500">
+        <Link to="/" className="text-accent">
           Back to the inbox
         </Link>
       </Card>
@@ -85,17 +85,15 @@ export function Letter() {
   const reviewing = doc.status === "needs_review";
   return (
     <div className={`mx-auto space-y-4 ${reviewing ? "max-w-6xl" : "max-w-3xl"}`}>
-      <Link to="/" className="text-sm font-medium text-brand-700 dark:text-brand-500">
+      <Link to="/" className="text-sm font-medium text-accent">
         ← Inbox
       </Link>
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="page-title">{title}</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
         <StatusPill status={doc.status} />
+        <span>{[doc.doc_type ? docTypeLabel(doc.doc_type) : null, formatDate(letterDate) || null].filter(Boolean).join(" · ")}</span>
+        {doc.is_synthetic && <span className="text-ink-3">test data</span>}
       </div>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        {[doc.doc_type ? docTypeLabel(doc.doc_type) : null, formatDate(letterDate) || null].filter(Boolean).join(" · ")}
-        {doc.is_synthetic && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs dark:bg-slate-800">test data</span>}
-      </p>
 
       {isPending(doc.status) && !isStale(doc.updated_at) && (
         <Alert tone="info">
@@ -111,7 +109,7 @@ export function Letter() {
 
       {doc.status === "failed" && (
         <Card className="space-y-3">
-          <p className="font-semibold text-red-700 dark:text-red-300">This letter could not be read.</p>
+          <p className="font-semibold text-danger">This letter could not be read.</p>
           {doc.error && <p className="text-sm">{friendlyError(doc.error)}</p>}
           <Button onClick={() => retry.mutate()} busy={retry.isPending} variant="secondary">
             Try again
@@ -125,7 +123,7 @@ export function Letter() {
 
       {!reviewing && summary && doc.status !== "confirmed" && (
         <Card>
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Summary</h2>
+          <h2 className="mb-1 font-serif text-lg font-medium">Summary</h2>
           <p>{summary}</p>
         </Card>
       )}
@@ -133,7 +131,7 @@ export function Letter() {
 
       {!reviewing && (
         <section aria-label="Pages">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="mb-2 font-serif text-lg font-medium">
             {doc.pages.length} {doc.pages.length === 1 ? "page" : "pages"}
           </h2>
           <div className="flex gap-3 overflow-x-auto py-1">
@@ -143,7 +141,7 @@ export function Letter() {
                   src={`${page.url}/thumbnail?size=m`}
                   alt={`Page ${page.page_number}`}
                   loading="lazy"
-                  className="h-48 rounded-lg bg-slate-200 ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-700"
+                  className="h-48 rounded-[var(--radius-control)] bg-sunken ring-1 ring-line-strong"
                 />
               </a>
             ))}

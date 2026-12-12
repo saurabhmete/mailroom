@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api, type components } from "../api/client";
+import { Avatar } from "../components/Shell";
 import { StatusPill } from "../components/StatusPill";
-import { Alert, Button, Card, Spinner } from "../components/ui";
+import { Alert, Button, PageHeader, Segmented, Spinner } from "../components/ui";
 import { docTypeLabel, formatDate, friendlyError, isPending, isStale, timeAgo, type DocumentStatus } from "../lib/labels";
 
 type Summary = components["schemas"]["DocumentSummary"];
@@ -53,38 +54,45 @@ export function Inbox() {
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Inbox</h1>
-        <Link
-          to="/add"
-          className="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
-        >
-          Add letter
-        </Link>
-      </div>
+  const waitingCount = waiting.data ?? 0;
+  const lede = waiting.isSuccess
+    ? waitingCount === 0
+      ? "Nothing is waiting for you."
+      : `${waitingCount} ${waitingCount === 1 ? "letter needs" : "letters need"} your review.`
+    : undefined;
 
-      <div role="tablist" aria-label="Filter letters" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            role="tab"
-            aria-selected={filterKey === f.key}
-            onClick={() => setFilterKey(f.key)}
-            className={`min-h-9 shrink-0 rounded-full px-3.5 text-sm font-medium ${
-              filterKey === f.key
-                ? "bg-brand-700 text-white"
-                : "bg-white text-slate-700 ring-1 ring-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
-            }`}
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Inbox"
+        lede={lede}
+        action={
+          <>
+            <Avatar className="md:hidden" />
+            <Link
+            to="/add"
+            className="hidden min-h-11 items-center rounded-[var(--radius-control)] bg-ink px-4 text-[0.9375rem] font-medium text-canvas hover:opacity-90 md:inline-flex"
           >
-            {f.label}
-            {f.key === "review" && (waiting.data ?? 0) > 0 && (
-              <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{waiting.data}</span>
-            )}
-          </button>
-        ))}
-      </div>
+            Add letter
+            </Link>
+          </>
+        }
+      />
+
+      <Segmented
+        label="Filter letters"
+        value={filterKey}
+        onChange={setFilterKey}
+        options={FILTERS.map((f) => ({
+          value: f.key,
+          label: (
+            <>
+              {f.label}
+              {f.key === "review" && waitingCount > 0 && <span className="num ml-1.5 text-warn">{waitingCount}</span>}
+            </>
+          ),
+        }))}
+      />
 
       {list.isPending && <Spinner label="Loading your letters" />}
       {list.isError && (
@@ -97,13 +105,15 @@ export function Inbox() {
       )}
       {list.isSuccess && items.length === 0 && <EmptyState filtered={filterKey !== "all"} />}
 
-      <ul className="space-y-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <LetterRow item={item} />
-          </li>
-        ))}
-      </ul>
+      {items.length > 0 && (
+        <ul className="group">
+          {items.map((item) => (
+            <li key={item.id}>
+              <LetterRow item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {list.hasNextPage && (
         <Button variant="secondary" className="w-full" busy={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
@@ -120,32 +130,30 @@ function LetterRow({ item }: { item: Summary }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <Link
-      to={`/documents/${item.id}`}
-      className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 hover:ring-brand-500 dark:bg-slate-900 dark:ring-slate-800"
-    >
+    <Link to={`/documents/${item.id}`} className="flex gap-3.5 px-4 py-3.5 transition-colors hover:bg-sunken/60 active:bg-sunken">
       <img
         src={`/documents/${item.id}/pages/1/thumbnail`}
         alt=""
         loading="lazy"
-        className="h-[72px] w-14 shrink-0 rounded-md bg-slate-200 object-cover dark:bg-slate-800"
+        className="h-[3.75rem] w-[2.75rem] shrink-0 rounded-[3px] bg-sunken object-cover ring-1 ring-line-strong"
       />
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <p className="truncate font-semibold">{title}</p>
-          <StatusPill status={item.status} />
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate font-medium">{title}</p>
+          <span className="num shrink-0 text-[0.8125rem] text-ink-3">{timeAgo(item.created_at)}</span>
         </div>
-        {detail && <p className="truncate text-sm text-slate-600 dark:text-slate-300">{detail}</p>}
-        {item.status === "failed" && item.error && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-red-700 dark:text-red-300">{friendlyError(item.error)}</p>
-        )}
+        {detail && <p className="truncate text-sm text-ink-2">{detail}</p>}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <StatusPill status={item.status} />
+          <span className="text-[0.8125rem] text-ink-3">
+            {item.page_count} {item.page_count === 1 ? "page" : "pages"}
+            {item.is_synthetic && " · test data"}
+          </span>
+        </div>
+        {item.status === "failed" && item.error && <p className="mt-1 line-clamp-2 text-[0.8125rem] text-danger">{friendlyError(item.error)}</p>}
         {isPending(item.status) && isStale(item.updated_at) && (
-          <p className="mt-0.5 text-xs text-red-700 dark:text-red-300">Taking much longer than usual. Open it for options.</p>
+          <p className="mt-1 text-[0.8125rem] text-danger">Taking much longer than usual. Open it for options.</p>
         )}
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {item.page_count} {item.page_count === 1 ? "page" : "pages"} · {timeAgo(item.created_at)}
-          {item.is_synthetic && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">test data</span>}
-        </p>
       </div>
     </Link>
   );
@@ -153,16 +161,16 @@ function LetterRow({ item }: { item: Summary }) {
 
 function EmptyState({ filtered }: { filtered: boolean }) {
   return (
-    <Card className="text-center">
-      <p className="font-semibold">{filtered ? "Nothing here." : "No letters yet."}</p>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        {filtered ? "No letters match this filter." : "Photograph a letter and Mailroom will read it for you."}
+    <div className="px-1 py-10">
+      <p className="font-serif text-xl">{filtered ? "Nothing here." : "No letters yet."}</p>
+      <p className="mt-1 max-w-sm text-ink-2">
+        {filtered ? "No letters match this filter." : "Photograph a letter and Mailroom reads it, finds the deadlines and keeps track of the costs."}
       </p>
       {!filtered && (
-        <Link to="/add" className="mt-3 inline-block font-semibold text-brand-700 dark:text-brand-500">
+        <Link to="/add" className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-ink px-4 font-medium text-canvas">
           Add your first letter
         </Link>
       )}
-    </Card>
+    </div>
   );
 }

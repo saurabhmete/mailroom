@@ -46,7 +46,7 @@ export function ChangePassword() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4 py-10">
-      <h1 className="mb-2 text-2xl font-bold">{forced ? "Choose your own password" : "Change password"}</h1>
+      <h1 className="page-title mb-2">{forced ? "Choose your own password" : "Change password"}</h1>
       {forced && (
         <div className="mb-4">
           <Alert tone="info">You signed in with a temporary password. Pick a new one to continue.</Alert>

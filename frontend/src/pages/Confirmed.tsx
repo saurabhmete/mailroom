@@ -47,7 +47,7 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
 
       {facts?.summary_en && (
         <Card>
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Summary</h2>
+          <h2 className="mb-1 font-serif text-lg font-medium">Summary</h2>
           <p>{facts.summary_en}</p>
         </Card>
       )}
@@ -55,17 +55,17 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
 
       {facts?.utility && (
         <Card>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Utility statement</h2>
+          <h2 className="mb-2 font-serif text-lg font-medium">Utility statement</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt className="text-slate-500">Period</dt>
+            <dt className="text-ink-3">Period</dt>
             <dd>
               {formatDate(facts.utility.period_start.value) || "—"} to {formatDate(facts.utility.period_end.value) || "—"}
             </dd>
-            <dt className="text-slate-500">Total costs</dt>
+            <dt className="text-ink-3">Total costs</dt>
             <dd>{eur(facts.utility.total_costs_eur.value ?? null)}</dd>
-            <dt className="text-slate-500">Prepayments</dt>
+            <dt className="text-ink-3">Prepayments</dt>
             <dd>{eur(facts.utility.prepayments_eur.value ?? null)}</dd>
-            <dt className="text-slate-500">Balance</dt>
+            <dt className="text-ink-3">Balance</dt>
             <dd className="font-semibold">
               {eur(facts.utility.balance_eur.value ?? null)}
               {facts.utility.balance_direction === "owed" && " owed"}
@@ -77,7 +77,7 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
 
       {facts?.health && (
         <Card>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Health insurance change</h2>
+          <h2 className="mb-2 font-serif text-lg font-medium">Health insurance change</h2>
           <p>
             {facts.health.old_rate.value ?? "—"} → <strong>{facts.health.new_rate.value ?? "—"}</strong> from{" "}
             {formatDate(facts.health.effective_date.value) || "—"}
@@ -87,7 +87,7 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
 
       {facts?.tax && (
         <Card>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Tax notice</h2>
+          <h2 className="mb-2 font-serif text-lg font-medium">Tax notice</h2>
           <p>
             {facts.tax.tax_year ?? "—"}: {facts.tax.outcome ?? "outcome not stated"} of{" "}
             <strong>{eur(facts.tax.amount_eur.value ?? null)}</strong>
@@ -95,37 +95,37 @@ export function Confirmed({ doc, dropped }: { doc: Detail; dropped: Dropped[] })
         </Card>
       )}
 
-      <Card className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Deadlines</h2>
-        {doc.deadlines.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-300">This letter has no deadlines.</p>}
+      <Card className="space-y-1">
+        <h2 className="mb-2 font-serif text-lg font-medium">Deadlines</h2>
+        {doc.deadlines.length === 0 && <p className="text-sm text-ink-2">This letter has no deadlines.</p>}
         {doc.deadlines.map((d) => (
-          <div key={d.id} className="space-y-1 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+          <div key={d.id} className="space-y-1 border-t border-line py-3 first:border-t-0">
             <div className="flex justify-between gap-3">
               <span className="font-medium">{d.description || KIND_LABEL[d.kind]}</span>
               <span className="shrink-0 font-semibold">{formatDate(d.due_date)}</span>
             </div>
             {d.warnings.map((w) => (
-              <p key={w} className="text-sm text-amber-800 dark:text-amber-300">
+              <p key={w} className="text-sm text-warn">
                 {WARNING_TEXT[w] ?? w}
               </p>
             ))}
             {/* A date that has passed gets no reminders, so say nothing about them rather than something untrue. */}
             {d.status === "open" && d.reminders_armed && !isPast(d.due_date) && (
-              <p className="text-sm text-emerald-700 dark:text-emerald-300">Reminders are on.</p>
+              <p className="text-sm text-ink-3">Reminders are on.</p>
             )}
             {d.status === "open" && !d.reminders_armed && !isPast(d.due_date) && (
               <Button variant="secondary" className="min-h-9" busy={arm.isPending && arm.variables === d.id} onClick={() => arm.mutate(d.id)}>
                 Remind me anyway
               </Button>
             )}
-            {d.status !== "open" && <p className="text-sm text-slate-500">{d.status === "done" ? "Done." : "Dismissed."}</p>}
+            {d.status !== "open" && <p className="text-sm text-ink-3">{d.status === "done" ? "Done." : "Dismissed."}</p>}
           </div>
         ))}
         {arm.isError && <Alert>Could not turn reminders on. Please try again.</Alert>}
       </Card>
 
       <Card className="space-y-2">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-ink-2">
           Found a mistake? Reopening takes this letter back to review. Its open deadlines are removed until you confirm it again;
           ones you marked done or dismissed are kept.
         </p>

@@ -158,17 +158,17 @@ function PersonCard(props: {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">
-            {person.display_name} {isMe && <span className="text-sm font-normal text-slate-500">(you)</span>}
+            {person.display_name} {isMe && <span className="text-sm font-normal text-ink-3">(you)</span>}
           </p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             @{person.username} · {person.document_count} {person.document_count === 1 ? "letter" : "letters"} ·{" "}
             {person.last_login_at ? `signed in ${timeAgo(person.last_login_at)}` : "never signed in"}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
-          <span className="rounded-full bg-slate-200 px-2 py-0.5 dark:bg-slate-800">{person.role === "admin" ? "Administrator" : "Member"}</span>
-          {!person.is_active && <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-900 dark:bg-red-950 dark:text-red-200">Inactive</span>}
-          {person.must_change_password && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900 dark:bg-amber-950 dark:text-amber-200">Temporary password</span>}
+          <span className="rounded-full bg-sunken px-2 py-0.5">{person.role === "admin" ? "Administrator" : "Member"}</span>
+          {!person.is_active && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">Inactive</span>}
+          {person.must_change_password && <span className="rounded-full bg-warn-soft px-2 py-0.5 text-warn">Temporary password</span>}
         </div>
       </div>
 
@@ -188,7 +188,7 @@ function PersonCard(props: {
           </Button>
         </div>
       ) : (
-        <div className="space-y-2 rounded-xl border border-red-300 p-3 dark:border-red-800">
+        <div className="space-y-2 rounded-[var(--radius-group)] border border-danger/40 p-3">
           <p className="text-sm">
             This deletes <strong>{person.display_name}</strong>, all {person.document_count} of their letters, their page images,
             deadlines and alerts. It cannot be undone. Type <strong>{person.username}</strong> to confirm.
@@ -204,7 +204,7 @@ function PersonCard(props: {
           </div>
         </div>
       )}
-      {isMe && <p className="text-xs text-slate-500">You cannot demote, deactivate or delete yourself. Ask another administrator.</p>}
+      {isMe && <p className="text-xs text-ink-3">You cannot demote, deactivate or delete yourself. Ask another administrator.</p>}
     </Card>
   );
 }

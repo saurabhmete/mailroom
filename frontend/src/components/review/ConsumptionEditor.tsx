@@ -17,7 +17,7 @@ export function ConsumptionEditor({ utility, onChange }: { utility: Utility; onC
     <div className="space-y-3">
       <h3 className="text-sm font-medium">Usage ({rows.length})</h3>
       {rows.length === 0 && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">No usage figures (such as kWh or m³) were found on this statement.</p>
+        <p className="text-xs text-ink-3">No usage figures (such as kWh or m³) were found on this statement.</p>
       )}
       <ul className="space-y-3">
         {rows.map((row, index) => (

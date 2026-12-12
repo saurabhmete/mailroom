@@ -36,16 +36,26 @@ export function barGeometry(bars: Bar[]) {
  *  to read the numbers. */
 export function BarChart({ bars, format, title }: { bars: Bar[]; format: (n: number) => string; title: string }) {
   const g = barGeometry(bars);
+  const last = g.bars.length - 1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="mx-auto h-auto w-full max-w-lg">
-      <line x1={0} x2={W} y1={g.zeroY} y2={g.zeroY} className="stroke-slate-300 dark:stroke-slate-600" strokeWidth={1} />
-      {g.bars.map((b) => (
+      <line x1={0} x2={W} y1={g.zeroY} y2={g.zeroY} className="stroke-line-strong" strokeWidth={1} />
+      {g.bars.map((b, i) => (
         <g key={b.label}>
-          <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={3} className={b.value < 0 ? "fill-emerald-600" : "fill-brand-600"} />
-          <text x={b.centre} y={b.value >= 0 ? b.y - 5 : b.y + b.height + 12} textAnchor="middle" className="fill-slate-700 text-[10px] dark:fill-slate-200">
+          {/* the newest period is the one you came to look at; earlier ones recede */}
+          <rect
+            x={b.x}
+            y={b.y}
+            width={Math.min(b.width, 34)}
+            height={b.height}
+            rx={2}
+            transform={`translate(${(b.width - Math.min(b.width, 34)) / 2} 0)`}
+            className={b.value < 0 ? "fill-ok" : i === last ? "fill-accent" : "fill-line-strong"}
+          />
+          <text x={b.centre} y={b.value >= 0 ? b.y - 6 : b.y + b.height + 13} textAnchor="middle" className={`num text-[10px] ${i === last ? "fill-ink" : "fill-ink-3"}`}>
             {format(b.value)}
           </text>
-          <text x={b.centre} y={H - 6} textAnchor="middle" className="fill-slate-500 text-[10px] dark:fill-slate-400">
+          <text x={b.centre} y={H - 6} textAnchor="middle" className="num fill-ink-3 text-[10px]">
             {b.label}
           </text>
         </g>

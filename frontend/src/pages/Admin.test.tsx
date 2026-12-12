@@ -25,7 +25,13 @@ function setup(users: unknown[], extra: Parameters<typeof mockApi>[0] = {}) {
     ...extra,
   });
 }
-const row = async (name: RegExp) => (await screen.findByText(name)).closest("li")!;
+// the sidebar may show the same name, so wait until a match that sits inside a person's list item exists
+const row = (name: RegExp) =>
+  waitFor(() => {
+    const li = screen.queryAllByText(name).map((e) => e.closest("li")).find(Boolean);
+    if (!li) throw new Error(`no row for ${name}`);
+    return li;
+  });
 
 describe("access", () => {
   it("sends ordinary members back to the inbox", async () => {

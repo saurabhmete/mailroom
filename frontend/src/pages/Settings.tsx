@@ -71,7 +71,7 @@ export function Settings() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">Settings</h1>
+      <h1 className="page-title">Settings</h1>
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Summary language</h2>
@@ -94,7 +94,7 @@ export function Settings() {
         <form onSubmit={saveName} className="space-y-3">
           <h2 className="font-semibold">Your name</h2>
           <Field label="Display name" value={shownName} onChange={(e) => setName(e.target.value)} maxLength={100} required />
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-ink-3">
             Signed in as <strong>@{me?.username}</strong> · {me?.role === "admin" ? "administrator" : "member"}. Your username and role are
             changed by an administrator.
           </p>
@@ -107,7 +107,7 @@ export function Settings() {
 
       <Card className="space-y-3">
         <h2 className="font-semibold">Security</h2>
-        <Link to="/change-password" className="block font-medium text-brand-700 dark:text-brand-500">
+        <Link to="/change-password" className="block font-medium text-accent">
           Change password
         </Link>
         {!confirmingAll ? (
@@ -138,18 +138,18 @@ export function Settings() {
           <h2 className="font-semibold">Install the app</h2>
           {canInstall ? (
             <>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-ink-2">
                 Put Mailroom on your home screen. It opens like an app, shows unread alerts on its icon, and you can share photos to it
                 from your gallery.
               </p>
               <Button onClick={() => void install()}>Install Mailroom</Button>
             </>
           ) : window.isSecureContext ? (
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-ink-2">
               Use your browser&rsquo;s menu and choose &ldquo;Add to Home screen&rdquo; or &ldquo;Install app&rdquo;.
             </p>
           ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-ink-2">
               Installing needs a secure (https) address. This page was opened over plain http, so the browser will not offer it.
             </p>
           )}
@@ -159,12 +159,12 @@ export function Settings() {
       {meta.data && (
         <Card className="space-y-1">
           <h2 className="font-semibold">About this server</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             {meta.data.provider_allows_real_letters
               ? "Real letters are accepted: the reading service is set up for private documents."
               : "Only test letters are accepted right now: the reading service is not cleared for private documents."}
           </p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-ink-2">
             A letter can have up to {meta.data.max_pages} pages.
           </p>
         </Card>

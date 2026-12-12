@@ -19,7 +19,7 @@ export function Admin() {
   if (me && me.role !== "admin") return <Navigate to="/" replace />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">Admin</h1>
+      <h1 className="page-title">Admin</h1>
       <div role="tablist" aria-label="Admin sections" className="flex gap-2">
         {TABS.map((t) => (
           <button
@@ -28,7 +28,7 @@ export function Admin() {
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={`min-h-9 rounded-full px-4 text-sm font-medium ${
-              tab === t.key ? "bg-brand-700 text-white" : "bg-white text-slate-700 ring-1 ring-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
+              tab === t.key ? "bg-ink text-canvas" : "bg-surface text-ink-2 ring-1 ring-line-strong"
             }`}
           >
             {t.label}

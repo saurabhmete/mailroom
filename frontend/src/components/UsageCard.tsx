@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
 import { BarChart } from "./BarChart";
-import { Card, Spinner } from "./ui";
+import { Card, Choice, ChoiceButton, Spinner } from "./ui";
 import { costCategoryLabel, formatDate, formatNumber } from "../lib/labels";
 
 /** Consumption (kWh, m³, ...) from confirmed utility statements. A chart only ever adds up one unit, so kWh are never
@@ -46,29 +46,27 @@ export function UsageCard({ group }: { group: "year" | "month" }) {
   if (summary.isPending) return <Spinner label="Loading your usage" />;
   if (summary.isError || units.length === 0) return null; // no usage yet: say nothing rather than show an empty chart
 
-  const chip = (active: boolean) =>
-    "min-h-11 rounded-full px-4 text-sm font-medium ring-1 " +
-    (active ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-600");
-
   return (
-    <Card className="space-y-3">
-      <h2 className="text-lg font-semibold">Usage</h2>
-      <div role="group" aria-label="Unit" className="flex flex-wrap gap-2">
-        {units.map((u) => (
-          <button key={u} type="button" aria-pressed={u === unit} onClick={() => { setPickedUnit(u); setPickedCategory(null); }} className={chip(u === unit)}>
-            {u}
-          </button>
-        ))}
-      </div>
-      <div role="group" aria-label="Usage category" className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={category === null} onClick={() => setPickedCategory(null)} className={chip(category === null)}>
-          All
-        </button>
-        {categories.map((c) => (
-          <button key={c} type="button" aria-pressed={c === category} onClick={() => setPickedCategory(c)} className={chip(c === category)}>
-            {costCategoryLabel(c)}
-          </button>
-        ))}
+    <Card className="space-y-4">
+      <h2 className="font-serif text-xl font-medium">Usage</h2>
+      <div className="space-y-2">
+        <Choice label="Unit">
+          {units.map((u) => (
+            <ChoiceButton key={u} active={u === unit} onClick={() => { setPickedUnit(u); setPickedCategory(null); }}>
+              {u}
+            </ChoiceButton>
+          ))}
+        </Choice>
+        <Choice label="Usage category">
+          <ChoiceButton active={category === null} onClick={() => setPickedCategory(null)}>
+            All
+          </ChoiceButton>
+          {categories.map((c) => (
+            <ChoiceButton key={c} active={c === category} onClick={() => setPickedCategory(c)}>
+              {costCategoryLabel(c)}
+            </ChoiceButton>
+          ))}
+        </Choice>
       </div>
       <BarChart
         title={`${category ? costCategoryLabel(category) : "All usage"} in ${unit} ${group === "year" ? "per year" : "per month"}`}
@@ -77,7 +75,7 @@ export function UsageCard({ group }: { group: "year" | "month" }) {
       />
       <table className="w-full text-sm">
         <caption className="sr-only">Usage per period</caption>
-        <thead className="text-left text-slate-500 dark:text-slate-400">
+        <thead className="text-left text-ink-3">
           <tr>
             <th scope="col" className="py-1 font-medium">Period</th>
             <th scope="col" className="py-1 text-right font-medium">Usage</th>
@@ -85,21 +83,21 @@ export function UsageCard({ group }: { group: "year" | "month" }) {
         </thead>
         <tbody>
           {bars.map((b) => (
-            <tr key={b.label} className="border-t border-slate-100 dark:border-slate-800">
+            <tr key={b.label} className="border-t border-line">
               <th scope="row" className="py-2 text-left font-normal">{b.label}</th>
               <td className="py-2 text-right">{formatNumber(b.value)} {unit}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+      <ul className="divide-y divide-line">
         {records.data?.items.map((r) => (
           <li key={r.id} className="flex items-baseline justify-between gap-3 py-2">
             <span>
-              <Link to={`/documents/${r.document_id}`} className="font-medium text-brand-700 underline dark:text-brand-500">
+              <Link to={`/documents/${r.document_id}`} className="font-medium text-accent underline">
                 {r.sender ?? "Letter"}
               </Link>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">
+              <span className="block text-xs text-ink-3">
                 {r.label} · {formatDate(r.effective_date)}
               </span>
             </span>

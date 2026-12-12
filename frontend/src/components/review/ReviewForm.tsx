@@ -21,7 +21,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
   return (
     <div className="space-y-4">
       <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">The letter</h2>
+        <h2 className="font-serif text-xl font-medium">The letter</h2>
         <Select label="Type" value={draft.doc_type} onChange={(e) => onChange(withBlockFor({ ...draft, doc_type: e.target.value as Extraction["doc_type"] }))}>
           {DOC_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -36,7 +36,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
 
       {draft.doc_type === "utility_statement" && draft.utility && (
         <Card className="space-y-4">
-          <h2 className="text-lg font-semibold">Utility statement</h2>
+          <h2 className="font-serif text-xl font-medium">Utility statement</h2>
           <SourcedText label="Period start" type="date" field={draft.utility.period_start} onShowPage={onShowPage} onChange={(f) => set({ utility: { ...draft.utility!, period_start: f } })} />
           <SourcedText label="Period end" type="date" field={draft.utility.period_end} onShowPage={onShowPage} onChange={(f) => set({ utility: { ...draft.utility!, period_end: f } })} />
           <SourcedNumber label="Total costs (EUR)" field={draft.utility.total_costs_eur} onShowPage={onShowPage} onChange={(f) => set({ utility: { ...draft.utility!, total_costs_eur: f } })} />
@@ -59,7 +59,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
 
       {draft.doc_type === "health_insurance_premium_change" && draft.health && (
         <Card className="space-y-4">
-          <h2 className="text-lg font-semibold">Health insurance change</h2>
+          <h2 className="font-serif text-xl font-medium">Health insurance change</h2>
           <SourcedText label="Old rate" field={draft.health.old_rate} onShowPage={onShowPage} onChange={(f) => set({ health: { ...draft.health!, old_rate: f } })} />
           <SourcedText label="New rate" field={draft.health.new_rate} onShowPage={onShowPage} onChange={(f) => set({ health: { ...draft.health!, new_rate: f } })} />
           <SourcedText label="Effective from" type="date" field={draft.health.effective_date} onShowPage={onShowPage} onChange={(f) => set({ health: { ...draft.health!, effective_date: f } })} />
@@ -68,7 +68,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
 
       {draft.doc_type === "tax_notice" && draft.tax && (
         <Card className="space-y-4">
-          <h2 className="text-lg font-semibold">Tax notice</h2>
+          <h2 className="font-serif text-xl font-medium">Tax notice</h2>
           <TaxYear value={draft.tax.tax_year ?? null} onChange={(tax_year) => set({ tax: { ...draft.tax!, tax_year } })} />
           <Select label="Outcome" value={draft.tax.outcome ?? ""} onChange={(e) => set({ tax: { ...draft.tax!, outcome: (e.target.value || null) as "refund" | "payment" | "zero" | null } })}>
             <option value="">Not stated</option>
@@ -94,7 +94,7 @@ export function ReviewForm({ draft, onChange, preview, onShowPage }: Props) {
 function TaxYear({ value, onChange }: { value: number | null; onChange: (year: number | null) => void }) {
   return (
     <div>
-      <label htmlFor="tax-year" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+      <label htmlFor="tax-year" className="mb-1 block text-sm font-medium text-ink-2">
         Tax year
       </label>
       <input
@@ -103,7 +103,7 @@ function TaxYear({ value, onChange }: { value: number | null; onChange: (year: n
         inputMode="numeric"
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-        className="block min-h-11 w-full rounded-lg border-0 bg-white px-3 text-base text-slate-900 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-600 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-600"
+        className="block min-h-11 w-full rounded-[var(--radius-control)] border-0 bg-surface px-3 text-base text-ink  ring-1 ring-line-strong focus:ring-2 focus:ring-accent"
       />
     </div>
   );

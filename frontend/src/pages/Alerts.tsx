@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { api, type components } from "../api/client";
-import { Alert, Button, Card, Spinner } from "../components/ui";
+import { Alert, Button, PageHeader, Spinner } from "../components/ui";
 import { timeAgo } from "../lib/labels";
 
 type Item = components["schemas"]["NotificationOut"];
@@ -46,15 +46,18 @@ export function Alerts() {
   const unread = list.data?.unread_count ?? 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Alerts</h1>
-        {unread > 0 && (
-          <Button variant="secondary" className="min-h-10" busy={markAll.isPending} onClick={() => markAll.mutate()}>
-            Mark all read
-          </Button>
-        )}
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Alerts"
+        lede={list.isSuccess ? (unread > 0 ? `${unread} unread.` : "You are up to date.") : undefined}
+        action={
+          unread > 0 ? (
+            <Button variant="secondary" className="min-h-10" busy={markAll.isPending} onClick={() => markAll.mutate()}>
+              Mark all read
+            </Button>
+          ) : undefined
+        }
+      />
 
       {list.isPending && <Spinner label="Loading alerts" />}
       {list.isError && (
@@ -67,42 +70,38 @@ export function Alerts() {
       )}
       {(markRead.isError || markAll.isError) && <Alert>Something went wrong. Please try again.</Alert>}
       {list.isSuccess && items.length === 0 && (
-        <Card className="text-center">
-          <p className="font-semibold">No alerts.</p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Reminders about your deadlines will appear here.</p>
-        </Card>
+        <div className="px-1 py-10">
+          <p className="font-serif text-xl">No alerts.</p>
+          <p className="mt-1 max-w-sm text-ink-2">Reminders about your deadlines will appear here.</p>
+        </div>
       )}
 
-      <ul className="space-y-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              onClick={() => open(item)}
-              className={`block w-full rounded-2xl p-4 text-left shadow-sm ring-1 ${
-                item.read_at
-                  ? "bg-white ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
-                  : item.priority === "high"
-                    ? "bg-red-50 ring-red-300 dark:bg-red-950 dark:ring-red-800"
-                    : "bg-brand-50 ring-brand-500 dark:bg-slate-800 dark:ring-brand-600"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <p className={item.read_at ? "font-medium" : "font-bold"}>
-                  {!item.read_at && (
-                    <>
-                      <span className="sr-only">Unread:</span>{" "}
-                    </>
-                  )}
-                  {item.title}
-                </p>
-                <span className="shrink-0 text-xs text-slate-500">{timeAgo(item.created_at)}</span>
-              </div>
-              <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{item.body}</p>
-              {item.document_id && <p className="mt-2 text-xs font-semibold text-brand-700 dark:text-brand-500">Open the letter →</p>}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {items.length > 0 && (
+        <ul className="group">
+          {items.map((item) => (
+            <li key={item.id}>
+              <button onClick={() => open(item)} className="flex w-full gap-3 px-4 py-3.5 text-left transition-colors hover:bg-sunken/60">
+                <span className={`mt-2 size-2 shrink-0 rounded-full ${item.read_at ? "bg-transparent" : item.priority === "high" ? "bg-danger" : "bg-accent"}`} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className={item.read_at ? "font-normal text-ink-2" : "font-semibold"}>
+                      {!item.read_at && (
+                        <>
+                          <span className="sr-only">Unread:</span>{" "}
+                        </>
+                      )}
+                      {item.title}
+                    </span>
+                    <span className="num shrink-0 text-[0.8125rem] text-ink-3">{timeAgo(item.created_at)}</span>
+                  </span>
+                  <span className="mt-0.5 block text-sm text-ink-2">{item.body}</span>
+                  {item.document_id && <span className="mt-1.5 block text-[0.8125rem] font-medium text-accent">Open the letter →</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

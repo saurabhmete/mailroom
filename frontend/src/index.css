@@ -1,24 +1,130 @@
 @import "tailwindcss";
+@import "@fontsource-variable/newsreader/opsz.css";
 
-@theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+/* Design tokens. Colours are variables that change under prefers-color-scheme, so components say `bg-surface text-ink`
+   once and never carry a `dark:` variant. Warm paper and ink instead of the default grey-blue; one accent (pen blue) for
+   links, selection and focus; red/amber/green only for meaning (overdue, caution, done). */
+:root {
+  color-scheme: light dark;
+  --canvas: #f3f1eb;
+  --surface: #fbfaf6;
+  --sunken: #eae7de;
+  --line: #e1ddd1;
+  --line-strong: #cbc6b6;
+  --ink: #1c1b18;
+  --ink-2: #4a473f;
+  --ink-3: #6e6a5e;
+  --accent: #25418f;
+  --accent-soft: #e3e7f3;
+  --danger: #a8321a;
+  --danger-soft: #f5e2db;
+  --warn: #85560a;
+  --warn-soft: #f3e6c8;
+  --ok: #2b6a3a;
+  --ok-soft: #dde9db;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #141311;
+    --surface: #1c1b18;
+    --sunken: #0f0e0d;
+    --line: #2b2924;
+    --line-strong: #3d3a33;
+    --ink: #efece4;
+    --ink-2: #bdb9ad;
+    --ink-3: #958f80;
+    --accent: #9fb5f3;
+    --accent-soft: #20273f;
+    --danger: #f0907a;
+    --danger-soft: #3a1f18;
+    --warn: #e3b75c;
+    --warn-soft: #33290f;
+    --ok: #8cc79a;
+    --ok-soft: #1b2e20;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
+  --font-serif: "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --radius-control: 0.625rem;
+  --radius-group: 0.875rem;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-feature-settings: "ss01", "cv11";
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-canvas text-ink antialiased;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 /* keep taps on buttons from selecting text or flashing on phones */
 button {
   -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* Money, dates and counts line up in columns. */
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* Page title: the one serif moment on every screen. */
+  .page-title {
+    @apply font-serif text-[1.875rem] font-medium leading-tight tracking-[-0.015em] md:text-[2.125rem];
+    font-variation-settings: "opsz" 48;
+  }
+  .page-lede {
+    @apply mt-1 text-[0.9375rem] text-ink-2;
+  }
+  /* A sentence-case label above a block, not shouting capitals. */
+  .section-label {
+    @apply mb-2 px-1 text-[0.8125rem] font-medium text-ink-3;
+  }
+  /* A grouped list: one hairline box, rows divided by hairlines (the iOS "inset grouped" pattern). */
+  .group {
+    @apply divide-y divide-line overflow-hidden rounded-[var(--radius-group)] border border-line bg-surface;
+  }
+  .row {
+    @apply flex items-center gap-3 px-4 py-3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 180ms ease-out;
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: none; }
+  }
 }

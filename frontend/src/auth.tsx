@@ -44,8 +44,8 @@ function Unreachable({ onRetry, busy }: { onRetry: () => void; busy: boolean }) 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4 py-10">
       <Card className="space-y-3 text-center">
-        <h1 className="text-xl font-bold">Can&rsquo;t reach Mailroom</h1>
-        <p className="text-slate-600 dark:text-slate-300">
+        <h1 className="font-serif text-2xl font-medium">Can&rsquo;t reach Mailroom</h1>
+        <p className="text-ink-2">
           {online
             ? "The server did not answer. It may be restarting. Try again in a moment, and tell your administrator if it keeps happening."
             : "You seem to be offline. Your letters are not stored on this device, so reconnect to see them."}

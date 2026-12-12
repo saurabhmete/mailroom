@@ -112,9 +112,9 @@ export function Review({ doc, onConfirmed }: { doc: Detail; onConfirmed: (droppe
           </Alert>
         )}
         {failure && <Alert>{failure.message}</Alert>}
-        {save.isSuccess && !dirty && !failure && <p className="text-sm text-emerald-700 dark:text-emerald-300">Saved.</p>}
+        {save.isSuccess && !dirty && !failure && <p className="text-sm text-ok">Saved.</p>}
 
-        <div className="sticky bottom-20 z-10 flex gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur md:bottom-4 dark:border-slate-700 dark:bg-slate-900/95">
+        <div className="sticky bottom-20 z-10 flex gap-3 rounded-[var(--radius-group)] border border-line bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-4">
           <Button variant="secondary" disabled={!dirty || problems.length > 0} busy={save.isPending} onClick={() => save.mutate()}>
             Save changes
           </Button>
@@ -122,7 +122,7 @@ export function Review({ doc, onConfirmed }: { doc: Detail; onConfirmed: (droppe
             {dirty ? "Save and confirm" : "Confirm"}
           </Button>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-ink-3">
           Confirming creates the deadlines above and schedules their reminders. You can reopen a confirmed letter to correct it.
         </p>
       </div>

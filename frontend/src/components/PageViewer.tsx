@@ -35,7 +35,7 @@ export function PageViewer({ documentId, pageCount, page, onPageChange }: Props)
           </Button>
         </div>
       </div>
-      <div className="max-h-[70vh] overflow-auto rounded-lg bg-slate-200 ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-700">
+      <div className="max-h-[70vh] overflow-auto rounded-[var(--radius-control)] bg-sunken ring-1 ring-line-strong">
         <img key={page} src={`/documents/${documentId}/pages/${page}`} alt={`Page ${page}`} className={`block h-auto ${ZOOM_CLASS[zoom]}`} />
       </div>
     </div>
@@ -50,7 +50,7 @@ export function PageSheet({ onClose, ...viewer }: Props & { onClose: () => void 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Letter page" className="fixed inset-0 z-50 flex flex-col bg-white p-4 dark:bg-slate-950">
+    <div role="dialog" aria-modal="true" aria-label="Letter page" className="fixed inset-0 z-50 flex flex-col bg-surface p-4">
       <div className="mb-3 flex justify-end">
         <Button variant="secondary" onClick={onClose}>
           Close

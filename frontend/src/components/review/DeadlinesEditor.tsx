@@ -24,18 +24,18 @@ export function DeadlinesEditor({ deadlines, onChange, preview, dropped, onShowP
   return (
     <Card className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Deadlines</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <h2 className="font-serif text-xl font-medium">Deadlines</h2>
+        <p className="text-sm text-ink-2">
           Only dates printed in the letter that you must act by. Remove anything that is not a deadline.
         </p>
       </div>
 
-      {deadlines.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-300">No deadlines found in this letter.</p>}
+      {deadlines.length === 0 && <p className="text-sm text-ink-2">No deadlines found in this letter.</p>}
 
       {deadlines.map((deadline, index) => {
         const verdict = preview?.find((p) => p.kind === deadline.kind && p.due_date === deadline.date);
         return (
-          <fieldset key={index} className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+          <fieldset key={index} className="space-y-3 rounded-[var(--radius-group)] border border-line p-3">
             <legend className="px-1 text-sm font-semibold">Deadline {index + 1}</legend>
             <Select label="Kind" value={deadline.kind} onChange={(e) => update(index, { kind: e.target.value as DeadlineDraft["kind"] })}>
               {DEADLINE_KINDS.map((k) => (
@@ -46,7 +46,7 @@ export function DeadlinesEditor({ deadlines, onChange, preview, dropped, onShowP
             </Select>
             <Field label="Date" type="date" value={deadline.date} onChange={(e) => update(index, { date: e.target.value })} required />
             <Textarea label="What to do" rows={2} value={deadline.description} onChange={(e) => update(index, { description: e.target.value })} />
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-ink-3">
               <Source quote={deadline.quote} page={deadline.page} onShowPage={onShowPage} />
             </p>
             {verdict && <Verdict item={verdict} />}
@@ -79,13 +79,13 @@ export function DeadlinesEditor({ deadlines, onChange, preview, dropped, onShowP
 function Verdict({ item }: { item: PreviewItem }) {
   if (item.warnings.length === 0) {
     return (
-      <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+      <p className="rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-sm text-ok">
         Reminders will be sent before {formatDate(item.due_date)}.
       </p>
     );
   }
   return (
-    <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+    <div className="space-y-1 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-warn">
       {item.warnings.map((w) => (
         <p key={w}>{WARNING_TEXT[w] ?? w}</p>
       ))}

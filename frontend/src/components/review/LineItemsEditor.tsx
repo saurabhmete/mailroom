@@ -16,7 +16,7 @@ export function LineItemsEditor({ utility, onChange }: { utility: Utility; onCha
       <div className="space-y-2">
         <h3 className="text-sm font-medium">Cost lines</h3>
         {legacy > 0 && (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-ink-3">
             {legacy} cost line{legacy === 1 ? "" : "s"} read without names (this letter was read before names were recorded). Only
             the totals will go into the cost history.
           </p>

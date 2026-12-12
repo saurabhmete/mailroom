@@ -14,9 +14,9 @@ export function TemporaryPassword({ who, password, onDone }: { who: string; pass
     }
   }
   return (
-    <div role="status" className="space-y-2 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-800">
+    <div role="status" className="space-y-2 rounded-[var(--radius-group)] bg-warn-soft p-4 ring-1 ring-warn/30">
       <p className="font-semibold">Temporary password for {who}</p>
-      <p className="select-all break-all rounded-lg bg-white px-3 py-2 font-mono text-lg dark:bg-slate-900" data-testid="temporary-password">
+      <p className="select-all break-all rounded-[var(--radius-control)] bg-surface px-3 py-2 font-mono text-lg" data-testid="temporary-password">
         {password}
       </p>
       <p className="text-sm">

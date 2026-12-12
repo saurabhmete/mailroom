@@ -33,16 +33,16 @@ export function Activity() {
   return (
     <ul className="space-y-2">
       {log.data.map((e) => (
-        <li key={e.id} className="rounded-xl bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+        <li key={e.id} className="rounded-[var(--radius-group)] bg-surface p-3 text-sm  ring-1 ring-line-strong">
           <div className="flex justify-between gap-3">
-            <span className={`font-semibold ${e.action === "login_failed" || e.action === "login_locked" ? "text-red-700 dark:text-red-300" : ""}`}>
+            <span className={`font-semibold ${e.action === "login_failed" || e.action === "login_locked" ? "text-danger" : ""}`}>
               {ACTIONS[e.action] ?? e.action}
             </span>
-            <span className="shrink-0 text-slate-500" title={new Date(e.at).toLocaleString()}>
+            <span className="shrink-0 text-ink-3" title={new Date(e.at).toLocaleString()}>
               {timeAgo(e.at)}
             </span>
           </div>
-          <p className="text-slate-600 dark:text-slate-300">
+          <p className="text-ink-2">
             {e.target ? `@${e.target}` : ""} {e.detail ?? ""}
           </p>
         </li>

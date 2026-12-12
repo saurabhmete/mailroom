@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { api, type Me } from "../api/client";
 import { useMe } from "../auth";
-import { Alert, Button, Card, Field } from "../components/ui";
+import { Alert, Button, Field } from "../components/ui";
 import { retryMessage } from "../lib/format";
 
 export function Login() {
@@ -41,34 +41,38 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4 py-10">
-      <h1 className="mb-1 text-center text-3xl font-bold text-brand-700 dark:text-brand-500">Mailroom</h1>
-      <p className="mb-6 text-center text-sm text-slate-500 dark:text-slate-400">Your letters, read and tracked.</p>
-      <Card>
-        <form onSubmit={submit} className="space-y-4">
-          <Field
-            label="Username"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-          <Field
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          {error && <Alert>{error}</Alert>}
-          <Button type="submit" busy={busy} className="w-full">
-            Sign in
-          </Button>
-        </form>
-      </Card>
+    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-between px-6 py-12 md:max-w-md md:justify-center md:gap-14">
+      <div>
+        <h1 className="font-serif text-[2.5rem] font-medium leading-none tracking-[-0.02em]">Mailroom</h1>
+        <p className="mt-4 max-w-[17rem] text-[1.0625rem] leading-snug text-ink-2">
+          Photograph a letter. Mailroom reads it, finds the deadlines and keeps track of what it costs.
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="space-y-4">
+        <Field
+          label="Username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        {error && <Alert>{error}</Alert>}
+        <Button type="submit" busy={busy} className="w-full">
+          Sign in
+        </Button>
+        <p className="pt-2 text-[0.8125rem] text-ink-3">Self-hosted: your letters stay on your own server.</p>
+      </form>
     </div>
   );
 }

@@ -110,17 +110,17 @@ export function Add() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">Add a letter</h1>
+      <h1 className="page-title">Add a letter</h1>
 
       {realLettersBlocked && !synthetic && (
-        <Alert>
+        <Alert tone="warn">
           This server is set up for <strong>test letters only</strong>: a real letter would be refused. Switch on
           &ldquo;This is test data&rdquo; below, or ask your administrator to enable a provider cleared for real letters.
         </Alert>
       )}
 
       <Card className="space-y-3">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-ink-2">
           Add the pages in order, first page first. Lay the letter flat, in good light, and fill the frame.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -156,7 +156,7 @@ export function Add() {
           aria-label="Choose photos"
           data-testid="gallery-input"
         />
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-ink-3">
           {pages.length} of {maxPages} pages
         </p>
       </Card>
@@ -166,9 +166,9 @@ export function Add() {
           {pages.map((page, index) => (
             <li
               key={page.key}
-              className="flex items-center gap-3 rounded-2xl bg-white p-2 pr-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+              className="flex items-center gap-3 rounded-[var(--radius-group)] bg-surface p-2 pr-3  ring-1 ring-line-strong"
             >
-              <img src={page.preview} alt={`Page ${index + 1}`} className="h-20 w-16 rounded-md bg-slate-200 object-cover" />
+              <img src={page.preview} alt={`Page ${index + 1}`} className="h-20 w-16 rounded-md bg-sunken object-cover" />
               <div className="flex-1 font-medium">Page {index + 1}</div>
               <div className="flex items-center gap-1">
                 <IconButton label={`Move page ${index + 1} up`} disabled={busy || index === 0} onClick={() => move(index, -1)}>
@@ -190,17 +190,17 @@ export function Add() {
         </ol>
       )}
 
-      <label className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <label className="flex items-start gap-3 rounded-[var(--radius-group)] bg-surface p-4  ring-1 ring-line-strong">
         <input
           type="checkbox"
           checked={synthetic}
           onChange={(e) => setSynthetic(e.target.checked)}
           disabled={busy}
-          className="mt-1 size-5 accent-brand-700"
+          className="mt-1 size-5 accent-[var(--ink)]"
         />
         <span>
           <span className="block font-medium">This is test data</span>
-          <span className="block text-sm text-slate-600 dark:text-slate-300">
+          <span className="block text-sm text-ink-2">
             Tick this for sample or made-up letters. Letters are treated as real, and kept away from providers that may use
             them for training, unless you say otherwise.
           </span>
@@ -229,12 +229,12 @@ export function Add() {
             aria-label="Upload progress"
             max={100}
             value={Math.round(progress * 100)}
-            className="h-2 w-full accent-brand-600"
+            className="h-2 w-full accent-[var(--ink)]"
           />
-          <p className="mt-1 text-xs text-slate-500">Sending {Math.round(progress * 100)}%</p>
+          <p className="mt-1 text-xs text-ink-3">Sending {Math.round(progress * 100)}%</p>
         </div>
       )}
-      {phase === "preparing" && <p className="text-sm text-slate-500">Preparing photos…</p>}
+      {phase === "preparing" && <p className="text-sm text-ink-3">Preparing photos…</p>}
 
       <Button onClick={() => void send()} disabled={pages.length === 0} busy={busy} className="w-full">
         {pages.length === 0 ? "Add at least one page" : `Send letter (${pages.length} ${pages.length === 1 ? "page" : "pages"})`}
@@ -260,7 +260,7 @@ function IconButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid size-10 place-items-center rounded-lg text-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800"
+      className="grid size-10 place-items-center rounded-[var(--radius-control)] text-lg text-ink-2 hover:bg-sunken disabled:opacity-30"
     >
       {children}
     </button>

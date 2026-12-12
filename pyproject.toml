@@ -42,6 +42,7 @@ ignore = ["E731"]                      # lambda assignment: fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "spike/*" = ["E501", "E402", "E741"]    # M0 experiment code: long German sample text, sys.path tricks
+"tools/demo/*" = ["E501", "E402", "E741", "I001"]   # demo data: long German sample text, sys.path tricks, short names
 "tests/*" = ["E501", "E402", "E702", "E741"]
 "migrations/env.py" = ["E402"]       # imports must follow the Alembic config block
 "src/mailroom/extraction/schema.py" = ["E501"]   # field descriptions are prompt text sent to the model

@@ -11,7 +11,7 @@ export function Source({ quote, page, onShowPage }: { quote?: string | null; pag
     <span>
       {quote && <q className="italic">{quote}</q>}{" "}
       {page && (
-        <button type="button" onClick={() => onShowPage(page)} className="font-semibold text-brand-700 underline dark:text-brand-500">
+        <button type="button" onClick={() => onShowPage(page)} className="font-semibold text-accent underline">
           Show on page {page}
         </button>
       )}

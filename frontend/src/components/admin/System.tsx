@@ -27,8 +27,8 @@ export function System() {
     </Alert>
   ) : (
     <Card>
-      <p className="font-semibold text-emerald-700 dark:text-emerald-300">Reminders are on schedule.</p>
-      <p className="text-sm text-slate-600 dark:text-slate-300">Nothing is waiting to be delivered.</p>
+      <p className="font-semibold text-ok">Reminders are on schedule.</p>
+      <p className="text-sm text-ink-2">Nothing is waiting to be delivered.</p>
     </Card>
   );
 }

@@ -41,7 +41,8 @@ it("lists letters with sender, type, date, pages and status", async () => {
   expect(row).toHaveAttribute("href", "/documents/d1");
   expect(within(row).getByText("Needs review")).toBeInTheDocument();
   expect(within(row).getByText(/Utility statement · 15 Mar 2025/)).toBeInTheDocument();
-  expect(within(row).getByText(/2 pages · 3 h ago/)).toBeInTheDocument();
+  expect(within(row).getByText(/^2 pages/)).toBeInTheDocument();
+  expect(within(row).getByText("3 h ago")).toBeInTheDocument();
   expect(row.querySelector("img")).toHaveAttribute("src", "/documents/d1/pages/1/thumbnail");
 });
 
@@ -88,7 +89,7 @@ it("shows why a letter failed, right in the list", async () => {
 it("marks test data", async () => {
   inboxApi([letter({ is_synthetic: true })]);
   renderApp("/");
-  expect(await screen.findByText("test data")).toBeInTheDocument();
+  expect(await screen.findByText(/test data/)).toBeInTheDocument();
 });
 
 it("loads further pages on demand", async () => {

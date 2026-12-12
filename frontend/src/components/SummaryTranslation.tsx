@@ -57,9 +57,9 @@ export function SummaryTranslation({ doc }: { doc: Detail }) {
   if (translated) {
     return (
       <Card>
-        <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Summary in {name}</h2>
+        <h2 className="mb-1 font-serif text-lg font-medium">Summary in {name}</h2>
         <p lang={language}>{translated}</p>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Translated by the model from the English summary; check the letter when it matters.</p>
+        <p className="mt-2 text-xs text-ink-3">Translated by the model from the English summary; check the letter when it matters.</p>
       </Card>
     );
   }
