@@ -78,6 +78,21 @@ body {
   line-height: 1.5;
 }
 
+/* Tailwind 4 no longer turns the cursor into a hand over buttons; anything you can press should say so. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"],
+summary,
+select:not(:disabled),
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="file"]:not(:disabled) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* keep taps on buttons from selecting text or flashing on phones */
 button {
   -webkit-tap-highlight-color: transparent;
