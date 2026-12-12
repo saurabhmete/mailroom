@@ -13,3 +13,13 @@ docker run --rm --network mailroom_default -v "$PWD/shots:/out" -e BASE=http://a
 ```
 It writes numbered PNGs (phone, desktop, dark mode) and prints console errors, failed requests and Content-Security-Policy
 violations it saw. A clean run prints "No console errors, failed requests or CSP violations."
+
+## Design review shots
+
+`design.mjs` logs in as the demo account (see `tools/demo/`) and saves the main screens on a phone and a desktop, in light and
+dark, for reviewing the design and for the README:
+
+```bash
+docker run --rm --network mailroom_default -v /tmp/shots:/out -v "$PWD/tools/screenshots:/shots/scripts" \
+  -e BASE=http://api:8000 -e USER=demo -e PASS=... -e SET=phone-light,desktop-light mailroom-shots node /shots/scripts/design.mjs
+```

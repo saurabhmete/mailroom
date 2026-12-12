@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 556" width="1200" height="556" role="img" aria-labelledby="t d">
+  <title id="t">From photo to reminder</title>
+  <desc id="d">Five steps. The API stores the pages and queues a job, the worker has a vision model read them, a person reviews and confirms, deterministic code derives deadlines, costs and usage, and the worker delivers reminders as in-app notifications.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 Z" fill="#4a473f"/></marker></defs>
+  <rect width="1200" height="556" rx="14" fill="#f3f1eb"/>
+  <text x="40" y="52" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="28" font-weight="500" fill="#1c1b18" text-anchor="start">From photo to reminder</text>
+  <text x="40" y="76" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#6e6a5e" text-anchor="start">The model reads. A person confirms. Plain, tested code decides what it means.</text>
+  <rect x="266" y="104" width="430" height="28" rx="8" fill="#e3e7f3" stroke="#25418f" stroke-width="1.2"/>
+  <text x="481" y="123" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#25418f" text-anchor="middle">Model output may be wrong: every value has a quote</text>
+  <rect x="718" y="104" width="430" height="28" rx="8" fill="#eae7de" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="933" y="123" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1c1b18" text-anchor="middle">Deterministic code: unit-tested, no model involved</text>
+  <rect x="40" y="158" width="204" height="262" rx="10" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="56" y="192" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="26" font-weight="500" fill="#25418f" text-anchor="start">1</text>
+  <text x="84" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1c1b18" text-anchor="start">Upload</text>
+  <text x="56" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e6a5e" text-anchor="start">API</text>
+  <line x1="56" y1="228" x2="228" y2="228" stroke="#d9d4c6" stroke-width="1"/>
+  <text x="56" y="254" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">JPEG or PNG only, checked</text>
+  <text x="56" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">by content, not file name</text>
+  <text x="56" y="304" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Pages hashed (duplicates</text>
+  <text x="56" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">are refused), then encrypted</text>
+  <text x="56" y="354" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Row and job written in one</text>
+  <text x="56" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">transaction</text>
+  <line x1="246" y1="289" x2="264" y2="289" stroke="#4a473f" stroke-width="1.6" marker-end="url(#a)" />
+  <rect x="266" y="158" width="204" height="262" rx="10" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="282" y="192" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="26" font-weight="500" fill="#25418f" text-anchor="start">2</text>
+  <text x="310" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1c1b18" text-anchor="start">Read</text>
+  <text x="282" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e6a5e" text-anchor="start">Worker + model</text>
+  <line x1="282" y1="228" x2="454" y2="228" stroke="#d9d4c6" stroke-width="1"/>
+  <text x="282" y="254" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">All pages in ONE call, so</text>
+  <text x="282" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">totals on page 2 are seen</text>
+  <text x="282" y="304" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Answer must match a strict</text>
+  <text x="282" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">schema, or it is rejected</text>
+  <text x="282" y="354" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Amounts unsigned; code</text>
+  <text x="282" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">decides the sign</text>
+  <line x1="472" y1="289" x2="490" y2="289" stroke="#4a473f" stroke-width="1.6" marker-end="url(#a)" />
+  <rect x="492" y="158" width="204" height="262" rx="10" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="508" y="192" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="26" font-weight="500" fill="#25418f" text-anchor="start">3</text>
+  <text x="536" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1c1b18" text-anchor="start">Review</text>
+  <text x="508" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e6a5e" text-anchor="start">You</text>
+  <line x1="508" y1="228" x2="680" y2="228" stroke="#d9d4c6" stroke-width="1"/>
+  <text x="508" y="254" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Page beside the values;</text>
+  <text x="508" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">each shows its quote</text>
+  <text x="508" y="304" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">You edit a copy; the model&#x27;s</text>
+  <text x="508" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">answer is kept untouched</text>
+  <text x="508" y="354" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Nothing is final until</text>
+  <text x="508" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">you confirm</text>
+  <line x1="698" y1="289" x2="716" y2="289" stroke="#4a473f" stroke-width="1.6" marker-end="url(#a)" />
+  <rect x="718" y="158" width="204" height="262" rx="10" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="734" y="192" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="26" font-weight="500" fill="#25418f" text-anchor="start">4</text>
+  <text x="762" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1c1b18" text-anchor="start">Confirm</text>
+  <text x="734" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e6a5e" text-anchor="start">Code: three engines</text>
+  <line x1="734" y1="228" x2="906" y2="228" stroke="#d9d4c6" stroke-width="1"/>
+  <text x="734" y="254" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Only printed dates count;</text>
+  <text x="734" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">&#x27;will be debited&#x27; is flagged</text>
+  <text x="734" y="304" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Costs: positive = you pay,</text>
+  <text x="734" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">negative = money back</text>
+  <text x="734" y="354" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">kWh and m³ kept apart</text>
+  <text x="734" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">from euros</text>
+  <line x1="924" y1="289" x2="942" y2="289" stroke="#4a473f" stroke-width="1.6" marker-end="url(#a)" />
+  <rect x="944" y="158" width="204" height="262" rx="10" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="960" y="192" font-family="Georgia, 'Iowan Old Style', 'Times New Roman', serif" font-size="26" font-weight="500" fill="#25418f" text-anchor="start">5</text>
+  <text x="988" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#1c1b18" text-anchor="start">Remind</text>
+  <text x="960" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6e6a5e" text-anchor="start">Worker, every 5 min</text>
+  <line x1="960" y1="228" x2="1132" y2="228" stroke="#d9d4c6" stroke-width="1"/>
+  <text x="960" y="254" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">Reminders become in-app</text>
+  <text x="960" y="274" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">notifications; a missed tick</text>
+  <text x="960" y="304" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">is caught up, not skipped</text>
+  <text x="960" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">No push or email by design:</text>
+  <text x="960" y="354" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">the app is the only</text>
+  <text x="960" y="374" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#4a473f" text-anchor="start">surface</text>
+  <text x="40" y="456" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1c1b18" text-anchor="start">Status of a letter</text>
+  <rect x="40" y="468" width="86" height="28" rx="14" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="83.0" y="487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#6e6a5e" text-anchor="middle">uploaded</text>
+  <rect x="150" y="468" width="102" height="28" rx="14" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="201.0" y="487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#6e6a5e" text-anchor="middle">processing</text>
+  <rect x="268" y="468" width="118" height="28" rx="14" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="327.0" y="487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#85560a" text-anchor="middle">needs_review</text>
+  <rect x="410" y="468" width="94" height="28" rx="14" fill="#fbfaf6" stroke="#b9b3a1" stroke-width="1.2"/>
+  <text x="457.0" y="487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1c1b18" text-anchor="middle">confirmed</text>
+  <text x="520" y="487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6e6a5e">→  confirmed is reversible: reopening removes the derived deadlines and records</text>
+  <rect x="150" y="508" width="116" height="28" rx="14" fill="#fbfaf6" stroke="#a8321a" stroke-width="1.2"/>
+  <text x="208" y="527" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#a8321a" text-anchor="middle">failed</text>
+  <text x="282" y="527" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6e6a5e">retried 3 times; a job lost in a crash is re-queued after 20 minutes, then the letter is marked failed with a reason</text>
+</svg>

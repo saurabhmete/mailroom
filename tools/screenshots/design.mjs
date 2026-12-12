@@ -46,7 +46,7 @@ for (const name of wanted) {
   await page.getByRole("link", { name: /Landratsamt Musterkreis/ }).click();
   await page.getByRole("heading").first().waitFor();
   await page.waitForTimeout(800);
-  await shot("06-review", true);
+  await shot("06-review");
   await page.goto(`${BASE}/app/`);
   await page.getByRole("link", { name: /Stadtwerke Musterstadt GmbH/ }).first().click();
   await page.getByRole("heading").first().waitFor();
